@@ -1,0 +1,1569 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Музыкальный тренажёр</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0b0d12; --surface:#111318; --surface2:#181b24; --surface3:#1f2333;
+  --border:rgba(255,255,255,0.07); --border-hover:rgba(201,168,76,0.35);
+  --gold:#c9a84c; --gold-light:#e8c97a; --gold-dim:rgba(201,168,76,0.12); --gold-glow:rgba(201,168,76,0.08);
+  --text:#e8e4dc; --text-muted:#7a7a8e; --text-dim:#4a4a5e;
+  --correct:#4caf8a; --wrong:#e05555; --info:#5b8dee;
+  --radius:14px; --radius-sm:8px;
+  --shadow:0 4px 24px rgba(0,0,0,0.4); --shadow-sm:0 2px 12px rgba(0,0,0,0.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:15px;line-height:1.6;min-height:100vh;background-image:radial-gradient(ellipse 80% 40% at 50% -10%,rgba(201,168,76,0.06) 0%,transparent 70%)}
+
+/* HEADER */
+header{background:rgba(11,13,18,0.88);border-bottom:1px solid var(--border);padding:0 40px;position:sticky;top:0;z-index:100;backdrop-filter:blur(16px)}
+.header-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;height:62px;gap:40px}
+.logo{font-family:'Cormorant Garamond',serif;font-size:21px;font-weight:600;color:var(--gold);letter-spacing:.5px;cursor:pointer;white-space:nowrap;transition:opacity .2s;display:flex;align-items:center;gap:8px}
+.logo:hover{opacity:.82}
+.logo-icon{width:28px;height:28px;background:var(--gold-dim);border:1px solid rgba(201,168,76,.25);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px}
+nav{display:flex;gap:2px;flex:1}
+nav button{background:none;border:none;color:var(--text-muted);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;padding:7px 16px;border-radius:var(--radius-sm);cursor:pointer;transition:all .18s;white-space:nowrap;position:relative}
+nav button::after{content:'';position:absolute;bottom:-1px;left:50%;right:50%;height:2px;background:var(--gold);border-radius:2px;transition:left .2s,right .2s}
+nav button:hover{color:var(--text)}
+nav button.active{color:var(--gold)}
+nav button.active::after{left:16px;right:16px}
+
+/* LAYOUT */
+.page{display:none}
+.page.active{display:block;animation:pageIn .25s ease}
+@keyframes pageIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.container{max-width:1200px;margin:0 auto;padding:36px 40px}
+.trainer-layout{display:grid;grid-template-columns:272px 1fr;gap:20px;align-items:start}
+.sidebar{display:flex;flex-direction:column;gap:14px}
+
+/* PANELS */
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow-sm);transition:border-color .2s}
+.panel:hover{border-color:rgba(255,255,255,.1)}
+.panel-title{font-family:'Cormorant Garamond',serif;font-size:11px;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+
+/* MODE BUTTONS */
+.mode-btn{width:100%;background:transparent;border:1px solid transparent;border-radius:var(--radius-sm);color:var(--text-muted);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;padding:9px 12px;text-align:left;cursor:pointer;transition:all .18s;margin-bottom:3px;display:flex;align-items:center;gap:10px;position:relative;overflow:hidden}
+.mode-btn::before{content:'';position:absolute;inset:0;background:var(--gold-glow);opacity:0;transition:opacity .18s;border-radius:inherit}
+.mode-btn:last-child{margin-bottom:0}
+.mode-btn:hover{color:var(--text);border-color:var(--border)}
+.mode-btn:hover::before{opacity:1}
+.mode-btn:hover .mode-icon{transform:scale(1.15)}
+.mode-btn.active{color:var(--gold);background:var(--gold-dim);border-color:rgba(201,168,76,.3);font-weight:600}
+.mode-btn.active .mode-icon{background:rgba(201,168,76,.15)}
+.mode-icon{font-size:15px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.04);border-radius:5px;flex-shrink:0;transition:transform .18s}
+
+/* MAIN AREA */
+.main-area{display:flex;flex-direction:column;gap:18px}
+
+/* PIANO */
+.piano-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px 18px;overflow-x:auto;box-shadow:var(--shadow);position:relative}
+.piano-wrap::before{content:'';position:absolute;top:0;left:20%;right:20%;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,.2),transparent)}
+.piano-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.piano-label{font-size:11px;color:var(--text-dim);letter-spacing:1.5px;text-transform:uppercase}
+.piano-tools{display:flex;gap:6px;align-items:center}
+.tool-btn{background:var(--surface2);border:1px solid var(--border);border-radius:6px;color:var(--text-muted);font-size:11px;font-weight:600;padding:5px 10px;cursor:pointer;transition:all .18s;letter-spacing:.3px}
+.tool-btn:hover{border-color:var(--border-hover);color:var(--gold)}
+.tool-btn.active{background:var(--gold-dim);border-color:rgba(201,168,76,.35);color:var(--gold)}
+.piano{display:flex;justify-content:center;position:relative;height:156px;user-select:none}
+
+/* WAVE VISUALIZER */
+.wave-bar{display:flex;gap:2px;align-items:center;justify-content:center;height:26px;margin-top:8px;opacity:0;transition:opacity .3s}
+.wave-bar.active{opacity:1}
+.wave-seg{width:3px;height:4px;background:var(--gold);border-radius:2px;transition:height .08s ease;opacity:.7}
+
+/* METRONOME STRIP */
+.metronome-strip{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.metro-label{font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px;white-space:nowrap}
+.metro-bpm{font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--gold);min-width:44px;text-align:center}
+.metro-slider{-webkit-appearance:none;appearance:none;flex:1;min-width:80px;height:4px;background:var(--surface3);border-radius:2px;outline:none;cursor:pointer}
+.metro-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--gold);cursor:pointer;box-shadow:0 0 6px rgba(201,168,76,.4)}
+.metro-beats{display:flex;gap:5px}
+.beat-dot{width:10px;height:10px;border-radius:50%;background:var(--surface3);border:1px solid var(--border);transition:all .08s}
+.beat-dot.on{background:var(--gold);box-shadow:0 0 8px rgba(201,168,76,.5)}
+.beat-dot.accent{background:var(--gold-light);box-shadow:0 0 12px rgba(232,201,122,.6);transform:scale(1.2)}
+
+/* KEYS */
+.key-white{width:44px;height:156px;background:linear-gradient(180deg,#f5f0e6 0%,#ede8dc 100%);border:1px solid #bbb;border-top:none;border-radius:0 0 7px 7px;cursor:pointer;position:relative;z-index:1;flex-shrink:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:9px;transition:background .06s,box-shadow .06s,transform .06s;box-shadow:0 4px 8px rgba(0,0,0,.3),inset 0 -2px 4px rgba(0,0,0,.08)}
+.key-white:hover{background:linear-gradient(180deg,#fffbf0 0%,#f5edcc 100%);box-shadow:0 5px 12px rgba(0,0,0,.35),inset 0 -2px 4px rgba(0,0,0,.1)}
+.key-white:active,.key-white.active{background:linear-gradient(180deg,var(--gold) 0%,#b8923a 100%) !important;transform:translateY(2px) scaleY(.985);box-shadow:0 2px 6px rgba(0,0,0,.35) !important}
+.key-white.correct{background:linear-gradient(180deg,#5ecfa6 0%,#3d9e7a 100%) !important}
+.key-white.wrong{background:linear-gradient(180deg,#e87070 0%,#c04040 100%) !important}
+.key-label{font-size:9px;font-weight:700;color:#aaa;pointer-events:none;letter-spacing:.3px;transition:color .06s}
+.key-white:hover .key-label{color:#888}
+.key-white.active .key-label,.key-white.correct .key-label,.key-white.wrong .key-label{color:rgba(255,255,255,.85)}
+.key-black{width:27px;height:96px;background:linear-gradient(180deg,#252538 0%,#111120 100%);border-radius:0 0 5px 5px;cursor:pointer;position:absolute;z-index:2;pointer-events:all;display:flex;align-items:flex-end;justify-content:center;padding-bottom:7px;transition:background .06s,transform .06s,box-shadow .06s;box-shadow:2px 4px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06)}
+.key-black:hover{background:linear-gradient(180deg,#2e2e4e 0%,#1a1a30 100%);box-shadow:2px 5px 12px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.08)}
+.key-black:active,.key-black.active{background:linear-gradient(180deg,var(--gold) 0%,#9a7030 100%) !important;transform:translateY(2px);box-shadow:1px 2px 6px rgba(0,0,0,.6) !important}
+.key-black.correct{background:linear-gradient(180deg,#4caf8a 0%,#2d7a5e 100%) !important}
+.key-black.wrong{background:linear-gradient(180deg,#e05555 0%,#a03030 100%) !important}
+.key-black .key-label{color:rgba(255,255,255,.2);font-size:8px}
+.key-black.active .key-label{color:rgba(255,255,255,.7)}
+
+/* EXERCISE PANEL */
+.exercise-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:26px 28px;box-shadow:var(--shadow-sm)}
+.ex-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.ex-title{font-family:'Cormorant Garamond',serif;font-size:22px;font-weight:600;color:var(--text)}
+.score-badge{background:var(--gold-dim);border:1px solid rgba(201,168,76,.25);border-radius:20px;padding:4px 14px;font-size:12px;color:var(--gold);font-weight:600;letter-spacing:.3px}
+.score-badge.bump{animation:bump .25s ease}
+@keyframes bump{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+.ex-desc{color:var(--text-muted);font-size:13.5px;margin-bottom:20px;line-height:1.75}
+
+/* FEEDBACK */
+.feedback{display:none;padding:12px 18px;border-radius:var(--radius-sm);font-weight:500;font-size:14px;margin-top:14px;animation:feedIn .25s ease}
+@keyframes feedIn{from{opacity:0;transform:translateY(-5px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.feedback.correct{background:rgba(76,175,138,.12);border:1px solid rgba(76,175,138,.28);color:var(--correct);display:flex;align-items:center;gap:10px}
+.feedback.wrong{background:rgba(224,85,85,.12);border:1px solid rgba(224,85,85,.28);color:var(--wrong);display:flex;align-items:center;gap:10px}
+.feedback.info{background:rgba(91,141,238,.08);border:1px solid rgba(91,141,238,.22);color:var(--info);display:flex;align-items:center;gap:10px}
+.feedback-icon{font-size:16px;flex-shrink:0}
+
+/* BUTTONS */
+.btn{padding:10px 22px;border-radius:var(--radius-sm);font-family:'DM Sans',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;border:none;transition:all .18s;letter-spacing:.2px;position:relative;overflow:hidden}
+.btn::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.1);opacity:0;transition:opacity .15s}
+.btn:hover::after{opacity:1}
+.btn:active{transform:translateY(1px) scale(.99)}
+.btn-primary{background:linear-gradient(135deg,var(--gold) 0%,#b8923a 100%);color:#0d0f14;box-shadow:0 2px 12px rgba(201,168,76,.25)}
+.btn-primary:hover{box-shadow:0 4px 20px rgba(201,168,76,.35);transform:translateY(-1px)}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text-muted)}
+.btn-outline:hover{border-color:var(--border-hover);color:var(--gold);background:var(--gold-glow)}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+
+/* INTERVAL CHECKS */
+.interval-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:18px}
+.interval-check{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 11px;cursor:pointer;transition:all .18s;font-size:12.5px;color:var(--text-muted);position:relative;overflow:hidden}
+.interval-check::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--gold);transform:scaleY(0);transition:transform .18s;border-radius:0 2px 2px 0}
+.interval-check:hover{border-color:var(--border-hover);color:var(--text)}
+.interval-check:hover::before{transform:scaleY(.5)}
+.interval-check.checked{border-color:rgba(201,168,76,.4);background:var(--gold-dim);color:var(--gold);font-weight:500}
+.interval-check.checked::before{transform:scaleY(1)}
+.interval-check input{display:none}
+.check-dot{width:14px;height:14px;border:1.5px solid currentColor;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;transition:all .15s}
+.interval-check.checked .check-dot{background:var(--gold);border-color:var(--gold);color:#0d0f14}
+
+/* ANSWER GRID */
+.answer-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:14px}
+.answer-btn{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text-muted);font-family:'DM Sans',sans-serif;font-size:13.5px;font-weight:500;padding:12px 15px;cursor:pointer;transition:all .18s;text-align:left;position:relative;overflow:hidden}
+.answer-btn::before{content:'';position:absolute;inset:0;background:var(--gold-glow);opacity:0;transition:opacity .15s}
+.answer-btn:not([disabled]):hover{border-color:var(--border-hover);color:var(--text);transform:translateX(2px)}
+.answer-btn:not([disabled]):hover::before{opacity:1}
+.answer-btn.correct{background:rgba(76,175,138,.15);border-color:rgba(76,175,138,.5);color:var(--correct);font-weight:600}
+.answer-btn.wrong{background:rgba(224,85,85,.12);border-color:rgba(224,85,85,.4);color:var(--wrong)}
+
+/* QUESTION DISPLAY */
+.question-display{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:24px;text-align:center;position:relative;overflow:hidden}
+.question-display::before{content:'';position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(201,168,76,.15),transparent)}
+.question-display-icon{font-size:36px;margin-bottom:8px;display:block;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.question-display-text{color:var(--text-muted);font-size:14px}
+
+/* STAFF */
+.staff-container{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px 20px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;transition:border-color .2s}
+.staff-container:hover{border-color:rgba(255,255,255,.1)}
+
+/* SETTINGS */
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);transition:opacity .15s}
+.settings-row:last-child{border-bottom:none}
+.settings-row:hover{opacity:.95}
+.settings-label{font-size:12.5px;color:var(--text-muted)}
+.toggle{width:38px;height:21px;background:var(--surface3);border-radius:11px;border:1px solid var(--border);cursor:pointer;position:relative;transition:background .2s,border-color .2s;flex-shrink:0}
+.toggle.on{background:var(--gold);border-color:var(--gold)}
+.toggle::after{content:'';position:absolute;width:15px;height:15px;background:#fff;border-radius:50%;top:2px;left:2px;transition:transform .2s cubic-bezier(.34,1.56,.64,1);box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.toggle.on::after{transform:translateX(17px)}
+select.styled{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'DM Sans',sans-serif;font-size:12.5px;padding:5px 10px;cursor:pointer;outline:none;transition:border-color .18s}
+select.styled:hover{border-color:var(--border-hover)}
+select.styled:focus{border-color:rgba(201,168,76,.4)}
+
+/* STATS */
+.stat-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 10px;text-align:center;transition:border-color .2s,transform .2s;cursor:default}
+.stat-card:hover{border-color:rgba(255,255,255,.1);transform:translateY(-1px)}
+.stat-num{font-family:'Cormorant Garamond',serif;font-size:28px;color:var(--gold);line-height:1}
+.stat-label{font-size:10px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.8px;margin-top:3px}
+.stat-pct{font-size:10px;color:var(--text-dim);margin-top:2px}
+
+/* MELODY NOTES */
+.melody-notes{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}
+.melody-note{width:42px;height:42px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:15px;color:var(--text-dim);transition:all .25s}
+.melody-note.revealed{color:var(--gold);border-color:rgba(201,168,76,.35);background:var(--gold-dim);transform:scale(1.04)}
+.melody-note.current{border-color:rgba(91,141,238,.5);color:var(--info);background:rgba(91,141,238,.08);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(91,141,238,.2)}50%{box-shadow:0 0 0 5px rgba(91,141,238,0)}}
+
+/* NOTE GRID */
+.note-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin:14px 0}
+.note-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 6px;text-align:center;cursor:pointer;transition:all .18s}
+.note-box:hover{border-color:var(--border-hover);transform:translateY(-2px);background:var(--surface3)}
+.note-box .note-name{font-family:'Cormorant Garamond',serif;font-size:20px;font-weight:600;color:var(--gold);display:block;margin-bottom:3px}
+.note-box .note-en{color:var(--text-dim);font-size:11px}
+
+/* SCALE DISPLAY */
+.scale-display{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.scale-step{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 8px;text-align:center;min-width:48px;transition:all .2s;cursor:default}
+.scale-step .sn{font-family:'Cormorant Garamond',serif;font-size:17px;color:var(--gold);display:block}
+.scale-step .si{font-size:10px;color:var(--text-dim);margin-top:2px}
+.scale-step.tonic{border-color:rgba(201,168,76,.5);background:var(--gold-dim)}
+.scale-step.highlight{border-color:rgba(91,141,238,.4);background:rgba(91,141,238,.08)}
+
+/* THEORY */
+.theory-layout{display:grid;grid-template-columns:230px 1fr;gap:28px;align-items:start}
+.theory-nav{position:sticky;top:84px}
+.theory-nav-link{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:var(--radius-sm);color:var(--text-muted);font-size:13px;font-weight:500;cursor:pointer;transition:all .18s;margin-bottom:2px;border-left:2px solid transparent}
+.theory-nav-link:hover{color:var(--text);background:rgba(255,255,255,.03);padding-left:16px}
+.theory-nav-link.active{color:var(--gold);border-left-color:var(--gold);background:var(--gold-dim);font-weight:600}
+.theory-nav-link .nav-dot{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.4;flex-shrink:0;transition:opacity .18s}
+.theory-nav-link.active .nav-dot,.theory-nav-link:hover .nav-dot{opacity:1}
+.theory-section{display:none}
+.theory-section.active{display:block;animation:pageIn .2s ease}
+.theory-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:30px 32px;margin-bottom:20px;box-shadow:var(--shadow-sm);transition:border-color .2s}
+.theory-card:hover{border-color:rgba(255,255,255,.09)}
+.theory-card h2{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:600;color:var(--text);margin-bottom:5px}
+.theory-card h3{font-family:'Cormorant Garamond',serif;font-size:18px;font-weight:600;color:var(--gold);margin:22px 0 10px;display:flex;align-items:center;gap:8px}
+.theory-card h3::before{content:'';display:inline-block;width:14px;height:1.5px;background:var(--gold);opacity:.5;border-radius:2px}
+.theory-card p{color:var(--text-muted);font-size:13.5px;line-height:1.82;margin-bottom:10px}
+.theory-card .subtitle{color:var(--text-dim);font-size:12.5px;margin-bottom:22px;padding-bottom:14px;border-bottom:1px solid var(--border)}
+.info-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;border-radius:var(--radius-sm);overflow:hidden}
+.info-table th{text-align:left;color:var(--gold);font-weight:600;padding:9px 14px;background:rgba(201,168,76,.05);border-bottom:1px solid var(--border);font-family:'Cormorant Garamond',serif;font-size:13.5px;letter-spacing:.4px}
+.info-table td{padding:9px 14px;color:var(--text-muted);border-bottom:1px solid rgba(255,255,255,.03);transition:color .15s,background .15s}
+.info-table tr:last-child td{border-bottom:none}
+.info-table tr:hover td{color:var(--text);background:rgba(255,255,255,.025)}
+.tag{display:inline-block;background:var(--gold-dim);border:1px solid rgba(201,168,76,.22);color:var(--gold);border-radius:4px;padding:1px 7px;font-size:10.5px;font-weight:600;letter-spacing:.4px;vertical-align:middle}
+
+/* DYNAMIC MARKS */
+.dyn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.dyn-box{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px 8px;text-align:center;cursor:default;transition:all .18s}
+.dyn-box:hover{border-color:var(--border-hover);transform:translateY(-2px)}
+.dyn-sym{font-family:'Cormorant Garamond',serif;font-size:22px;font-style:italic;color:var(--gold);display:block;margin-bottom:4px}
+.dyn-name{font-size:11px;color:var(--text-dim)}
+
+/* CHORD BUILDER */
+.chord-builder{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;margin:14px 0}
+.chord-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.chord-root-btn,.chord-type-btn{background:var(--surface3);border:1px solid var(--border);border-radius:6px;color:var(--text-muted);font-size:12px;font-weight:500;padding:6px 11px;cursor:pointer;transition:all .18s}
+.chord-root-btn:hover,.chord-type-btn:hover{border-color:var(--border-hover);color:var(--text)}
+.chord-root-btn.sel,.chord-type-btn.sel{background:var(--gold-dim);border-color:rgba(201,168,76,.4);color:var(--gold);font-weight:600}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--border-hover)}
+
+@media(max-width:900px){
+  .trainer-layout{grid-template-columns:1fr}
+  .theory-layout{grid-template-columns:1fr}
+  .theory-nav{position:static;display:flex;flex-wrap:wrap;gap:4px;padding:0}
+  .theory-nav .panel-title{display:none}
+  .theory-nav-link{border-left:none;border-bottom:2px solid transparent;padding:6px 12px}
+  .theory-nav-link.active{border-bottom-color:var(--gold);border-left:none}
+  .container{padding:20px 16px}
+  header{padding:0 16px}
+  .interval-grid{grid-template-columns:repeat(2,1fr)}
+  .answer-grid{grid-template-columns:1fr}
+  .note-grid{grid-template-columns:repeat(4,1fr)}
+  .dyn-grid{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo" onclick="showPage('trainer')"><div class="logo-icon">♩</div></div>
+    <nav>
+      <button class="active" id="nav-trainer" onclick="showPage('trainer')">Тренажёр</button>
+      <button id="nav-theory" onclick="showPage('theory')">Теория музыки</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ══ TRAINER ══ -->
+<div class="page active" id="page-trainer">
+  <div class="container">
+    <div class="trainer-layout">
+
+      <aside class="sidebar">
+        <div class="panel">
+          <div class="panel-title">Режим</div>
+          <button class="mode-btn active" onclick="setMode('play')" id="mode-play"><span class="mode-icon">🎹</span> Свободная игра</button>
+          <button class="mode-btn" onclick="setMode('guess-note')" id="mode-guess-note"><span class="mode-icon">🎵</span> Угадать ноту</button>
+          <button class="mode-btn" onclick="setMode('interval')" id="mode-interval"><span class="mode-icon">🎶</span> Угадать интервал</button>
+          <button class="mode-btn" onclick="setMode('chord')" id="mode-chord"><span class="mode-icon">🎼</span> Мажор / Минор</button>
+          <button class="mode-btn" onclick="setMode('scale')" id="mode-scale"><span class="mode-icon">🎸</span> Строй гаммы</button>
+          <button class="mode-btn" onclick="setMode('dictation')" id="mode-dictation"><span class="mode-icon">📝</span> Диктант</button>
+          <button class="mode-btn" onclick="setMode('know-notes')" id="mode-know-notes"><span class="mode-icon">📖</span> Знание нот</button>
+          <button class="mode-btn" onclick="setMode('chord-builder')" id="mode-chord-builder"><span class="mode-icon">🔨</span> Строитель аккордов</button>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Настройки</div>
+          <div class="settings-row">
+            <span class="settings-label">Подписи нот</span>
+            <div class="toggle on" id="toggle-labels" onclick="toggleLabels()"></div>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">Звук</span>
+            <div class="toggle on" id="toggle-sound" onclick="toggleSound()"></div>
+          </div>
+          <div class="settings-row">
+            <span class="settings-label">Октава</span>
+            <select class="styled" id="octave-select" onchange="changeOctave(this.value)">
+              <option value="3">Малая (3)</option>
+              <option value="4" selected>1-я (4)</option>
+              <option value="5">2-я (5)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">Статистика</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div class="stat-card">
+              <div class="stat-num" id="stat-correct">0</div>
+              <div class="stat-label">Верно</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-num" id="stat-wrong">0</div>
+              <div class="stat-label">Ошибок</div>
+            </div>
+          </div>
+          <div class="stat-pct" id="stat-pct" style="text-align:center;margin-top:10px;color:var(--text-dim);font-size:12px"></div>
+          <button class="btn btn-outline" style="width:100%;margin-top:10px;font-size:12px" onclick="resetStats()">Сбросить</button>
+        </div>
+      </aside>
+
+      <div class="main-area">
+        <!-- PIANO -->
+        <div class="piano-wrap">
+          <div class="piano-toolbar">
+            <div class="piano-label">🎹 Стрелки: смена октавы</div>
+            <div class="piano-tools">
+              <button class="tool-btn active" id="tool-metro" onclick="toggleMetronome()">♩ Метроном</button>
+              <button class="tool-btn" id="tool-highlight" onclick="toggleHighlightScale()">Подсветить гамму</button>
+            </div>
+          </div>
+          <div class="piano" id="piano"></div>
+          <div class="wave-bar" id="wave-bar">
+            <div class="wave-seg" id="ws0"></div><div class="wave-seg" id="ws1"></div>
+            <div class="wave-seg" id="ws2"></div><div class="wave-seg" id="ws3"></div>
+            <div class="wave-seg" id="ws4"></div><div class="wave-seg" id="ws5"></div>
+            <div class="wave-seg" id="ws6"></div><div class="wave-seg" id="ws7"></div>
+            <div class="wave-seg" id="ws8"></div><div class="wave-seg" id="ws9"></div>
+            <div class="wave-seg" id="ws10"></div><div class="wave-seg" id="ws11"></div>
+            <div class="wave-seg" id="ws12"></div><div class="wave-seg" id="ws13"></div>
+            <div class="wave-seg" id="ws14"></div><div class="wave-seg" id="ws15"></div>
+          </div>
+          <!-- METRONOME -->
+          <div class="metronome-strip" id="metro-strip" style="margin-top:12px">
+            <span class="metro-label">Метроном</span>
+            <div class="metro-beats" id="metro-beats">
+              <div class="beat-dot" id="bd0"></div>
+              <div class="beat-dot" id="bd1"></div>
+              <div class="beat-dot" id="bd2"></div>
+              <div class="beat-dot" id="bd3"></div>
+            </div>
+            <div class="metro-bpm" id="metro-bpm-display">80</div>
+            <input type="range" class="metro-slider" id="metro-slider" min="40" max="200" value="80" oninput="setMetroBPM(this.value)">
+            <button class="tool-btn" id="metro-play-btn" onclick="toggleMetroPlay()" style="white-space:nowrap">▶ Старт</button>
+            <select class="styled" id="metro-beats-sel" onchange="setMetroBeats(this.value)" style="font-size:12px">
+              <option value="2">2/4</option>
+              <option value="3">3/4</option>
+              <option value="4" selected>4/4</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- EXERCISE -->
+        <div class="exercise-panel" id="exercise-panel"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ THEORY ══ -->
+<div class="page" id="page-theory">
+  <div class="container">
+    <div class="theory-layout">
+
+      <div class="theory-nav panel">
+        <div class="panel-title">Разделы</div>
+        <div class="theory-nav-link active" onclick="showTheory('notes', this)"><span class="nav-dot"></span>Ноты и нотная грамота</div>
+        <div class="theory-nav-link" onclick="showTheory('intervals', this)"><span class="nav-dot"></span>Интервалы</div>
+        <div class="theory-nav-link" onclick="showTheory('chords', this)"><span class="nav-dot"></span>Аккорды и трезвучия</div>
+        <div class="theory-nav-link" onclick="showTheory('scales', this)"><span class="nav-dot"></span>Гаммы и тональности</div>
+        <div class="theory-nav-link" onclick="showTheory('rhythm', this)"><span class="nav-dot"></span>Ритм и метр</div>
+        <div class="theory-nav-link" onclick="showTheory('dynamics', this)"><span class="nav-dot"></span>Динамика и штрихи</div>
+        <div class="theory-nav-link" onclick="showTheory('modes', this)"><span class="nav-dot"></span>Лады и модальность</div>
+        <div class="theory-nav-link" onclick="showTheory('form', this)"><span class="nav-dot"></span>Форма и структура</div>
+        <div class="theory-nav-link" onclick="showTheory('solfeggio', this)"><span class="nav-dot"></span>Что такое сольфеджио</div>
+      </div>
+
+      <div class="theory-content">
+
+        <!-- NOTES -->
+        <div class="theory-section active" id="theory-notes">
+          <div class="theory-card">
+            <h2>Ноты и нотная грамота</h2>
+            <div class="subtitle">Основы музыкального языка — с чего начинается чтение нот</div>
+            <p>Нота — это символ, обозначающий звук определённой высоты и длительности. В европейской традиции используется семь основных нот, которые повторяются в разных октавах.</p>
+            <h3>Семь основных нот</h3>
+            <div class="note-grid">
+              <div class="note-box" onclick="playNoteByName(0)"><span class="note-name">До</span><span class="note-en">C</span></div>
+              <div class="note-box" onclick="playNoteByName(2)"><span class="note-name">Ре</span><span class="note-en">D</span></div>
+              <div class="note-box" onclick="playNoteByName(4)"><span class="note-name">Ми</span><span class="note-en">E</span></div>
+              <div class="note-box" onclick="playNoteByName(5)"><span class="note-name">Фа</span><span class="note-en">F</span></div>
+              <div class="note-box" onclick="playNoteByName(7)"><span class="note-name">Соль</span><span class="note-en">G</span></div>
+              <div class="note-box" onclick="playNoteByName(9)"><span class="note-name">Ля</span><span class="note-en">A</span></div>
+              <div class="note-box" onclick="playNoteByName(11)"><span class="note-name">Си</span><span class="note-en">B</span></div>
+            </div>
+            <p style="font-size:12px;color:var(--text-dim);margin-top:-6px">↑ Нажмите на ноту, чтобы услышать её</p>
+            <h3>Октавы</h3>
+            <p>Октава — это расстояние между двумя одноимёнными нотами, частота которых отличается ровно вдвое. Стандартное фортепиано имеет 88 клавиш, охватывая более 7 октав.</p>
+            <table class="info-table">
+              <tr><th>Октава</th><th>Диапазон</th><th>Расположение на пианино</th></tr>
+              <tr><td>Субконтроктава</td><td>A0 – B0</td><td>Самые левые клавиши</td></tr>
+              <tr><td>Контроктава</td><td>C1 – B1</td><td>Глубокие басы</td></tr>
+              <tr><td>Большая октава</td><td>C2 – B2</td><td>Басовый регистр</td></tr>
+              <tr><td>Малая октава</td><td>C3 – B3</td><td>Средний-низкий</td></tr>
+              <tr><td>Первая октава</td><td>C4 – B4</td><td>«До» первой = Средняя нота</td></tr>
+              <tr><td>Вторая октава</td><td>C5 – B5</td><td>Средний-высокий</td></tr>
+              <tr><td>Третья октава</td><td>C6 – B6</td><td>Высокий регистр</td></tr>
+            </table>
+            <h3>Нотный стан и ключи</h3>
+            <p>Ноты записываются на нотном стане — пяти горизонтальных линейках. Высота ноты определяется её положением на линейке или между линейками.</p>
+            <table class="info-table">
+              <tr><th>Ключ</th><th>Символ</th><th>Применение</th></tr>
+              <tr><td>Скрипичный (Соль)</td><td style="font-size:20px">𝄞</td><td>Правая рука, высокие партии</td></tr>
+              <tr><td>Басовый (Фа)</td><td style="font-size:20px">𝄢</td><td>Левая рука, низкие партии</td></tr>
+              <tr><td>Альтовый (До)</td><td style="font-size:20px">𝄡</td><td>Альт, тромбон</td></tr>
+            </table>
+            <h3>Длительности нот</h3>
+            <table class="info-table">
+              <tr><th>Название</th><th>Символ</th><th>Длительность (доли)</th><th>Пауза</th></tr>
+              <tr><td>Целая</td><td style="font-size:18px">𝅝</td><td>4 доли</td><td>—</td></tr>
+              <tr><td>Половинная</td><td style="font-size:18px">𝅗𝅥</td><td>2 доли</td><td>𝄼</td></tr>
+              <tr><td>Четвертная</td><td>♩</td><td>1 доля</td><td>𝄽</td></tr>
+              <tr><td>Восьмая</td><td>♪</td><td>½ доли</td><td>𝄾</td></tr>
+              <tr><td>Шестнадцатая</td><td>𝅘𝅥𝅯</td><td>¼ доли</td><td>𝄿</td></tr>
+            </table>
+            <h3>Знаки альтерации</h3>
+            <p>Диез <strong style="color:var(--gold)">#</strong> повышает ноту на полутон. Бемоль <strong style="color:var(--gold)">♭</strong> понижает на полутон. Бекар <strong style="color:var(--gold)">♮</strong> отменяет предыдущий знак. Двойной диез <strong style="color:var(--gold)">𝄪</strong> повышает на целый тон, дубль-бемоль <strong style="color:var(--gold)">𝄫</strong> — понижает.</p>
+            <h3>Лига, стаккато, фермата</h3>
+            <table class="info-table">
+              <tr><th>Знак</th><th>Название</th><th>Значение</th></tr>
+              <tr><td style="font-size:18px">⌒</td><td>Лига</td><td>Плавное соединение нот, продление звука</td></tr>
+              <tr><td style="font-size:18px">·</td><td>Стаккато</td><td>Отрывисто, коротко</td></tr>
+              <tr><td style="font-size:18px">𝄐</td><td>Фермата</td><td>Задержать ноту произвольно долго</td></tr>
+              <tr><td style="font-size:18px">~</td><td>Трель</td><td>Быстрое чередование с соседней нотой</td></tr>
+            </table>
+          </div>
+        </div>
+
+        <!-- INTERVALS -->
+        <div class="theory-section" id="theory-intervals">
+          <div class="theory-card">
+            <h2>Интервалы</h2>
+            <div class="subtitle">Расстояния между звуками — основа мелодии и гармонии</div>
+            <p>Интервал — это расстояние между двумя звуками, которое измеряется в ступенях и полутонах. Интервалы бывают <em>мелодическими</em> (звуки звучат по очереди) и <em>гармоническими</em> (звуки звучат одновременно).</p>
+            <h3>Таблица интервалов</h3>
+            <table class="info-table">
+              <tr><th>Название</th><th>Сокращение</th><th>Полутонов</th><th>Пример</th><th>Характер</th></tr>
+              <tr><td>Прима</td><td>пр. / P1</td><td>0</td><td>До–До</td><td>Унисон</td></tr>
+              <tr><td>Малая секунда</td><td>м.2 / m2</td><td>1</td><td>До–Ре♭</td><td>Напряжённо</td></tr>
+              <tr><td>Большая секунда</td><td>б.2 / M2</td><td>2</td><td>До–Ре</td><td>Мягко</td></tr>
+              <tr><td>Малая терция</td><td>м.3 / m3</td><td>3</td><td>До–Ми♭</td><td>Грустно</td></tr>
+              <tr><td>Большая терция</td><td>б.3 / M3</td><td>4</td><td>До–Ми</td><td>Светло</td></tr>
+              <tr><td>Чистая кварта</td><td>ч.4 / P4</td><td>5</td><td>До–Фа</td><td>Чисто</td></tr>
+              <tr><td>Тритон (ув.4/ум.5)</td><td>тт / TT</td><td>6</td><td>До–Фа#</td><td>Нестабильно</td></tr>
+              <tr><td>Чистая квинта</td><td>ч.5 / P5</td><td>7</td><td>До–Соль</td><td>Пусто, открыто</td></tr>
+              <tr><td>Малая секста</td><td>м.6 / m6</td><td>8</td><td>До–Ля♭</td><td>Мечтательно</td></tr>
+              <tr><td>Большая секста</td><td>б.6 / M6</td><td>9</td><td>До–Ля</td><td>Широко</td></tr>
+              <tr><td>Малая септима</td><td>м.7 / m7</td><td>10</td><td>До–Си♭</td><td>Блюзово</td></tr>
+              <tr><td>Большая септима</td><td>б.7 / M7</td><td>11</td><td>До–Си</td><td>Напряжённо</td></tr>
+              <tr><td>Октава</td><td>окт / P8</td><td>12</td><td>До–До'</td><td>Полнота</td></tr>
+            </table>
+            <h3>Консонансы и диссонансы</h3>
+            <p><strong style="color:var(--correct)">Консонансы</strong> — интервалы, которые звучат устойчиво и слитно: прима, терции, квинта, секста, октава. <strong style="color:var(--wrong)">Диссонансы</strong> звучат напряжённо и требуют разрешения: секунды, септимы, тритон.</p>
+            <h3>Обращения интервалов</h3>
+            <p>При обращении нижний звук переносится на октаву вверх. Сумма ступеней оригинала и обращения всегда равна 9. Качество меняется: большой → малый, малый → большой, чистый → чистый.</p>
+            <table class="info-table">
+              <tr><th>Оригинал</th><th>Обращение</th></tr>
+              <tr><td>Секунда (б.2/м.2)</td><td>Септима (м.7/б.7)</td></tr>
+              <tr><td>Терция (б.3/м.3)</td><td>Секста (м.6/б.6)</td></tr>
+              <tr><td>Кварта (ч.4)</td><td>Квинта (ч.5)</td></tr>
+              <tr><td>Тритон</td><td>Тритон</td></tr>
+            </table>
+            <h3>Составные интервалы</h3>
+            <p>Интервалы больше октавы называются составными. Нона = октава + секунда, децима = октава + терция, дуодецима = октава + квинта. Широко используются в джазе и современной гармонии.</p>
+          </div>
+        </div>
+
+        <!-- CHORDS -->
+        <div class="theory-section" id="theory-chords">
+          <div class="theory-card">
+            <h2>Аккорды и трезвучия</h2>
+            <div class="subtitle">Созвучия трёх и более звуков — основа гармонии</div>
+            <p>Аккорд — это одновременное звучание трёх и более нот. Трезвучие — простейший аккорд из трёх нот, расположенных через терцию.</p>
+            <h3>Виды трезвучий</h3>
+            <table class="info-table">
+              <tr><th>Вид</th><th>Строение</th><th>Звучание</th><th>Пример от До</th></tr>
+              <tr><td>Мажорное <span class="tag">Dur</span></td><td>б.3 + м.3</td><td>Светлое, радостное</td><td>До – Ми – Соль</td></tr>
+              <tr><td>Минорное <span class="tag">Moll</span></td><td>м.3 + б.3</td><td>Тёмное, грустное</td><td>До – Ми♭ – Соль</td></tr>
+              <tr><td>Уменьшённое <span class="tag">ум.</span></td><td>м.3 + м.3</td><td>Напряжённое</td><td>До – Ми♭ – Соль♭</td></tr>
+              <tr><td>Увеличенное <span class="tag">ув.</span></td><td>б.3 + б.3</td><td>Загадочное</td><td>До – Ми – Соль#</td></tr>
+            </table>
+            <h3>Обращения трезвучий</h3>
+            <table class="info-table">
+              <tr><th>Положение</th><th>Бас</th><th>Цифровка</th><th>Название</th></tr>
+              <tr><td>Основное</td><td>Прима (I)</td><td>5/3</td><td>Квинтаккорд</td></tr>
+              <tr><td>Первое обращение</td><td>Терция (III)</td><td>6</td><td>Секстаккорд</td></tr>
+              <tr><td>Второе обращение</td><td>Квинта (V)</td><td>6/4</td><td>Квартсекстаккорд</td></tr>
+            </table>
+            <h3>Септаккорды</h3>
+            <p>Септаккорд — аккорд из четырёх звуков (трезвучие + терция сверху). Наиболее распространены:</p>
+            <table class="info-table">
+              <tr><th>Название</th><th>Строение</th><th>Применение</th></tr>
+              <tr><td>Большой мажорный (maj7)</td><td>б.3 + м.3 + б.3</td><td>Джаз, поп</td></tr>
+              <tr><td>Доминантовый (D7)</td><td>б.3 + м.3 + м.3</td><td>Разрешение в тонику</td></tr>
+              <tr><td>Малый минорный (m7)</td><td>м.3 + б.3 + м.3</td><td>Блюз, джаз</td></tr>
+              <tr><td>Уменьшённый (dim7)</td><td>м.3 + м.3 + м.3</td><td>Напряжение, драма</td></tr>
+              <tr><td>Полуумен. (m7♭5)</td><td>м.3 + м.3 + б.3</td><td>Джаз, классика</td></tr>
+            </table>
+            <h3>Функции аккордов</h3>
+            <p>В тональности каждый аккорд выполняет функцию. Основная гармоническая формула: <strong style="color:var(--gold)">T – S – D – T</strong></p>
+            <table class="info-table">
+              <tr><th>Функция</th><th>Обозначение</th><th>Ступени</th><th>Характер</th></tr>
+              <tr><td>Тоника</td><td>T (I)</td><td>I, III, VI</td><td>Покой, устойчивость</td></tr>
+              <tr><td>Субдоминанта</td><td>S (IV)</td><td>II, IV, VI</td><td>Движение, мягкость</td></tr>
+              <tr><td>Доминанта</td><td>D (V)</td><td>V, VII</td><td>Напряжение, тяготение</td></tr>
+            </table>
+            <h3>Расширенные аккорды (9, 11, 13)</h3>
+            <p>Добавление нон, ундецим и терцдецим к базовому аккорду создаёт богатое джазовое звучание. Например, C9 = До–Ми–Соль–Си♭–Ре, Cmaj13 включает все 7 ступеней гаммы.</p>
+          </div>
+        </div>
+
+        <!-- SCALES -->
+        <div class="theory-section" id="theory-scales">
+          <div class="theory-card">
+            <h2>Гаммы и тональности</h2>
+            <div class="subtitle">Системы звуков, организующие музыкальное произведение</div>
+            <p>Гамма — это последовательность звуков определённой высоты. Тональность — система звуков, организованная вокруг тоники.</p>
+            <h3>Мажорная гамма</h3>
+            <p>Строение: <strong style="color:var(--gold)">T–T–пт–T–T–T–пт</strong> (Т = тон, пт = полутон). Пример До мажор: До Ре Ми Фа Соль Ля Си До.</p>
+            <h3>Виды минора</h3>
+            <table class="info-table">
+              <tr><th>Вид</th><th>Строение</th><th>Особенность</th></tr>
+              <tr><td>Натуральный</td><td>T пт T T пт T T</td><td>Без изменений</td></tr>
+              <tr><td>Гармонический</td><td>T пт T T пт 1½ пт</td><td>VII↑ для тяготения</td></tr>
+              <tr><td>Мелодический</td><td>VI↑ VII↑ вверх, натуральный вниз</td><td>Плавное движение</td></tr>
+            </table>
+            <h3>Параллельные тональности</h3>
+            <p>Тональности с одинаковым набором нот. Параллельный минор — на малую терцию ниже мажора. До мажор ↔ Ля минор, Соль мажор ↔ Ми минор.</p>
+            <h3>Квинтовый круг</h3>
+            <table class="info-table">
+              <tr><th>Тональность</th><th>Знаков</th><th>Знаки</th></tr>
+              <tr><td>До / Ля м</td><td>0</td><td>—</td></tr>
+              <tr><td>Соль / Ми м</td><td>1♯</td><td>Фа#</td></tr>
+              <tr><td>Ре / Си м</td><td>2♯</td><td>Фа# До#</td></tr>
+              <tr><td>Ля / Фа# м</td><td>3♯</td><td>Фа# До# Соль#</td></tr>
+              <tr><td>Фа / Ре м</td><td>1♭</td><td>Си♭</td></tr>
+              <tr><td>Си♭ / Соль м</td><td>2♭</td><td>Си♭ Ми♭</td></tr>
+              <tr><td>Ми♭ / До м</td><td>3♭</td><td>Си♭ Ми♭ Ля♭</td></tr>
+            </table>
+            <h3>Пентатоника</h3>
+            <p>Пентатоника — гамма из 5 нот. Мажорная пентатоника (Do Re Mi Sol La) звучит радостно и узнаваема в народных мелодиях всего мира. Минорная пентатоника — основа блюза и рока.</p>
+            <h3>Хроматическая гамма</h3>
+            <p>Включает все 12 полутонов октавы. Используется для хроматических проходящих нот и в атональной музыке XX века.</p>
+          </div>
+        </div>
+
+        <!-- RHYTHM -->
+        <div class="theory-section" id="theory-rhythm">
+          <div class="theory-card">
+            <h2>Ритм и метр</h2>
+            <div class="subtitle">Организация звуков во времени</div>
+            <p>Ритм — это чередование звуков различной длительности. Метр — равномерное чередование сильных и слабых долей. Такт — отрезок музыки между двумя соседними сильными долями.</p>
+            <h3>Размеры тактов</h3>
+            <table class="info-table">
+              <tr><th>Размер</th><th>Тип</th><th>Акценты</th><th>Жанры</th></tr>
+              <tr><td>2/4</td><td>Двудольный</td><td>1 — 2</td><td>Марш, полька</td></tr>
+              <tr><td>3/4</td><td>Трёхдольный</td><td>1 — — </td><td>Вальс, менуэт</td></tr>
+              <tr><td>4/4</td><td>Четырёхдольный</td><td>1 — 3 —</td><td>Поп, рок, классика</td></tr>
+              <tr><td>6/8</td><td>Сложный двудольный</td><td>1 — — 4 — —</td><td>Тарантелла, колыбельная</td></tr>
+              <tr><td>5/4</td><td>Переменный</td><td>1 — — 4 —</td><td>Джаз, прогрессив</td></tr>
+              <tr><td>7/8</td><td>Переменный</td><td>Различные</td><td>Балканская музыка</td></tr>
+            </table>
+            <h3>Пунктирный ритм и синкопа</h3>
+            <p><strong style="color:var(--gold)">Пунктирный ритм</strong> — длинная нота + короткая в пропорции 3:1. Придаёт остроту и энергию. <strong style="color:var(--gold)">Синкопа</strong> — смещение акцента на слабую долю. Основа джаза, фанка, латиноамериканской музыки.</p>
+            <h3>Полиритмия</h3>
+            <p>Одновременное звучание двух и более ритмических рисунков. Классический пример — 3 против 2 (триоль на фоне дуоли). Широко используется в афрокубинской музыке и у Брамса.</p>
+            <h3>Темп</h3>
+            <table class="info-table">
+              <tr><th>Термин</th><th>Перевод</th><th>BPM</th></tr>
+              <tr><td>Grave</td><td>Тяжело, торжественно</td><td>20–40</td></tr>
+              <tr><td>Largo</td><td>Широко</td><td>40–60</td></tr>
+              <tr><td>Adagio</td><td>Медленно, спокойно</td><td>60–76</td></tr>
+              <tr><td>Andante</td><td>Шагом</td><td>76–108</td></tr>
+              <tr><td>Moderato</td><td>Умеренно</td><td>108–120</td></tr>
+              <tr><td>Allegro</td><td>Быстро, живо</td><td>120–168</td></tr>
+              <tr><td>Vivace</td><td>Живо, оживлённо</td><td>156–176</td></tr>
+              <tr><td>Presto</td><td>Очень быстро</td><td>168–200</td></tr>
+              <tr><td>Prestissimo</td><td>Предельно быстро</td><td>200+</td></tr>
+            </table>
+            <h3>Агогика</h3>
+            <p>Тонкие отклонения от точного темпа для выразительности. <em>Рубато</em> — свободное изменение темпа, буквально «украденное время». <em>Accelerando</em> — постепенное ускорение, <em>rallentando</em> — замедление.</p>
+          </div>
+        </div>
+
+        <!-- DYNAMICS -->
+        <div class="theory-section" id="theory-dynamics">
+          <div class="theory-card">
+            <h2>Динамика и штрихи</h2>
+            <div class="subtitle">Громкость, характер и способ извлечения звука</div>
+            <p>Динамика определяет громкость музыки. Штрихи указывают способ исполнения каждого звука. Вместе они создают выразительность и эмоциональный рисунок произведения.</p>
+            <h3>Динамические обозначения</h3>
+            <div class="dyn-grid">
+              <div class="dyn-box"><span class="dyn-sym">ppp</span><span class="dyn-name">Pianississimo<br>Предельно тихо</span></div>
+              <div class="dyn-box"><span class="dyn-sym">pp</span><span class="dyn-name">Pianissimo<br>Очень тихо</span></div>
+              <div class="dyn-box"><span class="dyn-sym">p</span><span class="dyn-name">Piano<br>Тихо</span></div>
+              <div class="dyn-box"><span class="dyn-sym">mp</span><span class="dyn-name">Mezzo piano<br>Умеренно тихо</span></div>
+              <div class="dyn-box"><span class="dyn-sym">mf</span><span class="dyn-name">Mezzo forte<br>Умеренно громко</span></div>
+              <div class="dyn-box"><span class="dyn-sym">f</span><span class="dyn-name">Forte<br>Громко</span></div>
+              <div class="dyn-box"><span class="dyn-sym">ff</span><span class="dyn-name">Fortissimo<br>Очень громко</span></div>
+              <div class="dyn-box"><span class="dyn-sym">fff</span><span class="dyn-name">Fortississimo<br>Предельно громко</span></div>
+            </div>
+            <h3>Переходы динамики</h3>
+            <table class="info-table">
+              <tr><th>Символ</th><th>Термин</th><th>Значение</th></tr>
+              <tr><td><em>cresc.</em> / &lt;</td><td>Crescendo</td><td>Постепенное усиление</td></tr>
+              <tr><td><em>dim.</em> / &gt;</td><td>Diminuendo</td><td>Постепенное ослабление</td></tr>
+              <tr><td><em>decresc.</em></td><td>Decrescendo</td><td>То же, что diminuendo</td></tr>
+              <tr><td>sfz / sf</td><td>Sforzando</td><td>Внезапный акцент</td></tr>
+              <tr><td>fp</td><td>Forte-piano</td><td>Громко, затем сразу тихо</td></tr>
+            </table>
+            <h3>Штрихи</h3>
+            <table class="info-table">
+              <tr><th>Штрих</th><th>Обозначение</th><th>Описание</th></tr>
+              <tr><td>Legato</td><td>⌒ (лига)</td><td>Плавно, связно</td></tr>
+              <tr><td>Staccato</td><td>· (точка)</td><td>Отрывисто, коротко</td></tr>
+              <tr><td>Tenuto</td><td>— (черта)</td><td>Выдержанно, с нажимом</td></tr>
+              <tr><td>Marcato</td><td>^ (каретка)</td><td>Подчёркнуто, с акцентом</td></tr>
+              <tr><td>Staccatissimo</td><td>▾ (клин)</td><td>Максимально коротко</td></tr>
+              <tr><td>Portato</td><td>· + ⌒</td><td>Между legato и staccato</td></tr>
+            </table>
+            <h3>Педаль фортепиано</h3>
+            <p><strong style="color:var(--gold)">Правая (демпферная)</strong> педаль снимает все глушители, позволяя звукам смешиваться и продолжаться. Обозначается <em>Ped.</em> или *. <strong style="color:var(--gold)">Левая (una corda)</strong> педаль смягчает тембр. <strong style="color:var(--gold)">Средняя (sostenuto)</strong> удерживает только нажатые в момент нажатия ноты.</p>
+          </div>
+        </div>
+
+        <!-- MODES -->
+        <div class="theory-section" id="theory-modes">
+          <div class="theory-card">
+            <h2>Лады и модальность</h2>
+            <div class="subtitle">Семь церковных ладов и современные звуковые палитры</div>
+            <p>Лад — это определённый порядок тонов и полутонов в гамме. Каждый лад имеет свой неповторимый характер и эмоциональную окраску.</p>
+            <h3>Семь диатонических ладов</h3>
+            <table class="info-table">
+              <tr><th>Лад</th><th>Строение (от До)</th><th>Характер</th><th>Пример использования</th></tr>
+              <tr><td>Ионийский <span class="tag">= мажор</span></td><td>C D E F G A B</td><td>Радостный, яркий</td><td>Народные песни, поп</td></tr>
+              <tr><td>Дорийский</td><td>C D E♭ F G A B♭</td><td>Меланхоличный, загадочный</td><td>Джаз, кельтская музыка</td></tr>
+              <tr><td>Фригийский</td><td>C D♭ E♭ F G A♭ B♭</td><td>Экзотический, восточный</td><td>Фламенко, металл</td></tr>
+              <tr><td>Лидийский</td><td>C D E F# G A B</td><td>Мечтательный, парящий</td><td>Кино, джаз (Joe Satriani)</td></tr>
+              <tr><td>Миксолидийский</td><td>C D E F G A B♭</td><td>Рок-н-ролльный, мощный</td><td>Блюз, рок</td></tr>
+              <tr><td>Эолийский <span class="tag">= нат. минор</span></td><td>C D E♭ F G A♭ B♭</td><td>Тёмный, грустный</td><td>Рок, классика</td></tr>
+              <tr><td>Локрийский</td><td>C D♭ E♭ F G♭ A♭ B♭</td><td>Нестабильный, мрачный</td><td>Металл, авангард</td></tr>
+            </table>
+            <h3>Пентатонические лады</h3>
+            <p>Пентатоника из 5 нот присутствует в музыке почти всех культур мира. Мажорная пентатоника (1–2–3–5–6) — радостная, без полутонов, поэтому звучит легко. Минорная пентатоника (1–♭3–4–5–♭7) — основа блюза.</p>
+            <h3>Экзотические звукоряды</h3>
+            <table class="info-table">
+              <tr><th>Гамма</th><th>Происхождение</th><th>Особенность</th></tr>
+              <tr><td>Гармонический минор</td><td>Классика, арабская</td><td>Увеличенная секунда VI–VII</td></tr>
+              <tr><td>Венгерская гамма</td><td>Восточная Европа</td><td>Два тритона</td></tr>
+              <tr><td>Тональность целых тонов</td><td>Дебюсси</td><td>Только целые тоны, 6 нот</td></tr>
+              <tr><td>Уменьшённая (окт-тоника)</td><td>Джаз, Мессиан</td><td>Чередование т–пт, 8 нот</td></tr>
+              <tr><td>Блюзовая гамма</td><td>Афроамериканская</td><td>Пентатоника + ♭5 (blue note)</td></tr>
+            </table>
+          </div>
+        </div>
+
+        <!-- FORM -->
+        <div class="theory-section" id="theory-form">
+          <div class="theory-card">
+            <h2>Форма и структура</h2>
+            <div class="subtitle">Как организовано музыкальное произведение в целом</div>
+            <p>Музыкальная форма — это план, по которому построено произведение. Понимание формы помогает лучше воспринимать и запоминать музыку.</p>
+            <h3>Основные формы</h3>
+            <table class="info-table">
+              <tr><th>Форма</th><th>Схема</th><th>Примеры</th></tr>
+              <tr><td>Период</td><td>a – a'</td><td>Тема, мотив</td></tr>
+              <tr><td>Двухчастная</td><td>A – B</td><td>Танцы барокко</td></tr>
+              <tr><td>Трёхчастная</td><td>A – B – A</td><td>Менуэт со трио, Lied</td></tr>
+              <tr><td>Рондо</td><td>A – B – A – C – A</td><td>Финалы сонат, сюит</td></tr>
+              <tr><td>Сонатная</td><td>Экспозиция – Разработка – Реприза</td><td>Симфонии, сонаты</td></tr>
+              <tr><td>Вариации</td><td>Тема – Var.1 – Var.2 …</td><td>Бах, Бетховен, Рахманинов</td></tr>
+              <tr><td>Фуга</td><td>Экспозиция – Интермедии – Стретта</td><td>Бах «ХТК»</td></tr>
+            </table>
+            <h3>Строение песни (поп/рок)</h3>
+            <table class="info-table">
+              <tr><th>Раздел</th><th>Функция</th></tr>
+              <tr><td>Вступление (Intro)</td><td>Задаёт настроение, вводит слушателя</td></tr>
+              <tr><td>Куплет (Verse)</td><td>Развитие сюжета, текстовое содержание</td></tr>
+              <tr><td>Предприпев (Pre-chorus)</td><td>Нарастание напряжения перед припевом</td></tr>
+              <tr><td>Припев (Chorus)</td><td>Кульминация, главная тема, запоминаемость</td></tr>
+              <tr><td>Мост (Bridge)</td><td>Контраст, новый взгляд, разнообразие</td></tr>
+              <tr><td>Концовка (Outro)</td><td>Завершение, затухание или финальный удар</td></tr>
+            </table>
+            <h3>Музыкальные жанры и их формы</h3>
+            <table class="info-table">
+              <tr><th>Жанр</th><th>Типичная форма</th><th>Характерные черты</th></tr>
+              <tr><td>Соната</td><td>Сонатная (1-я ч.), трёхч./рондо</td><td>3–4 части, конфликт тем</td></tr>
+              <tr><td>Симфония</td><td>Как соната, 4 части</td><td>Оркестровая, масштабная</td></tr>
+              <tr><td>Концерт</td><td>Сонатная, 3 части</td><td>Солист + оркестр, каденция</td></tr>
+              <tr><td>Прелюдия</td><td>Свободная, одночастная</td><td>Введение или самост. пьеса</td></tr>
+              <tr><td>Этюд</td><td>Свободная</td><td>Развитие техники</td></tr>
+              <tr><td>Блюз</td><td>12-тактовая схема (I–IV–V)</td><td>3 строфы, call-and-response</td></tr>
+            </table>
+            <h3>Мотив, фраза, предложение, период</h3>
+            <p><strong style="color:var(--gold)">Мотив</strong> — наименьшая значимая единица (2–4 ноты). <strong style="color:var(--gold)">Фраза</strong> — 2–4 такта, законченная мысль. <strong style="color:var(--gold)">Предложение</strong> — 4–8 тактов, часть периода. <strong style="color:var(--gold)">Период</strong> — 8–16 тактов, завершённая мысль с каденцией.</p>
+          </div>
+        </div>
+
+        <!-- SOLFEGGIO -->
+        <div class="theory-section" id="theory-solfeggio">
+          <div class="theory-card">
+            <h2>Что такое сольфеджио</h2>
+            <div class="subtitle">Основы музыкального воспитания и развития слуха</div>
+            <p>Сольфеджио — учебная дисциплина, направленная на развитие музыкального слуха, голоса и теоретических знаний. Название происходит от слогов «соль» и «фа».</p>
+            <h3>Виды музыкального слуха</h3>
+            <table class="info-table">
+              <tr><th>Вид слуха</th><th>Описание</th><th>Как развить</th></tr>
+              <tr><td>Мелодический</td><td>Восприятие и воспроизведение мелодий</td><td>Пение гамм, мелодий</td></tr>
+              <tr><td>Гармонический</td><td>Восприятие аккордов и созвучий</td><td>Определение аккордов на слух</td></tr>
+              <tr><td>Ритмический</td><td>Ощущение ритма, метра, темпа</td><td>Игра с метрономом</td></tr>
+              <tr><td>Тембровый</td><td>Различение тембров инструментов</td><td>Прослушивание оркестра</td></tr>
+              <tr><td>Абсолютный</td><td>Определение ноты без эталона</td><td>Редкое, врождённое</td></tr>
+              <tr><td>Относительный</td><td>Определение нот через интервалы</td><td>Тренируется у всех</td></tr>
+            </table>
+            <h3>Чему учит сольфеджио</h3>
+            <p><strong style="color:var(--gold)">Сольмизация</strong> — пение нот с их названиями. <strong style="color:var(--gold)">Слуховой анализ</strong> — распознавание интервалов, аккордов, ладов. <strong style="color:var(--gold)">Музыкальный диктант</strong> — запись услышанного нотами. <strong style="color:var(--gold)">Чтение с листа</strong> — пение незнакомого произведения.</p>
+            <h3>Сольмизация — слоги нот</h3>
+            <table class="info-table">
+              <tr><th>Нота</th><th>Слог</th><th>Ступень</th><th>Функция в Cdur</th></tr>
+              <tr><td>До (C)</td><td>До</td><td>I</td><td>Тоника</td></tr>
+              <tr><td>Ре (D)</td><td>Ре</td><td>II</td><td>Субдоминантовая зона</td></tr>
+              <tr><td>Ми (E)</td><td>Ми</td><td>III</td><td>Тоническая зона</td></tr>
+              <tr><td>Фа (F)</td><td>Фа</td><td>IV</td><td>Субдоминанта</td></tr>
+              <tr><td>Соль (G)</td><td>Соль</td><td>V</td><td>Доминанта</td></tr>
+              <tr><td>Ля (A)</td><td>Ля</td><td>VI</td><td>Субдоминантовая зона</td></tr>
+              <tr><td>Си (B)</td><td>Си</td><td>VII</td><td>Доминантовая зона</td></tr>
+            </table>
+            <h3>С чего начать</h3>
+            <p>1. Начните со свободной игры на пианино — привыкайте к клавишам. 2. Попробуйте угадывать ноты на слух. 3. Переходите к интервалам. 4. Изучайте теорию параллельно с практикой. 5. Регулярность важнее длительности — 15 минут ежедневно лучше, чем 2 часа раз в неделю.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+//  AUDIO ENGINE
+// ══════════════════════════════════════════════
+let audioCtx=null,soundOn=true,masterGain=null,reverbNode=null,reverbGain=null;
+
+function getAudioCtx(){
+  if(!audioCtx){
+    audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+    masterGain=audioCtx.createGain(); masterGain.gain.value=0.82;
+    masterGain.connect(audioCtx.destination);
+    buildReverb();
+  }
+  return audioCtx;
+}
+
+function buildReverb(){
+  const ctx=audioCtx;
+  reverbNode=ctx.createConvolver(); reverbGain=ctx.createGain(); reverbGain.gain.value=0.18;
+  const rate=ctx.sampleRate,len=rate*1.8,buf=ctx.createBuffer(2,len,rate);
+  for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.4);}
+  reverbNode.buffer=buf; reverbNode.connect(reverbGain); reverbGain.connect(masterGain);
+}
+
+function noteFreq(midi){return 440*Math.pow(2,(midi-69)/12);}
+
+function getHarmonics(midi){
+  const t=Math.max(0,Math.min(1,(midi-21)/87));
+  return[
+    {ratio:1,amp:1.00},{ratio:2,amp:0.50-t*0.15},{ratio:3,amp:0.25+t*0.10},
+    {ratio:4,amp:0.12+t*0.08},{ratio:5,amp:0.06+t*0.06},{ratio:6,amp:0.04+t*0.04},
+    {ratio:7,amp:0.02+t*0.03},{ratio:8,amp:0.01+t*0.02},
+    {ratio:2.001+t*0.003,amp:0.03},
+  ];
+}
+
+function getPianoEnvelope(midi){
+  const t=Math.max(0,Math.min(1,(midi-21)/87));
+  return{attack:0.002+(1-t)*0.003,decay1:0.025,decay1Level:0.70,decay2:0.08+(1-t)*0.14,sustainLevel:0.0001,release:0.06+(1-t)*0.10};
+}
+
+function playHammerClick(ctx,dest,midi,now){
+  const bufLen=Math.floor(ctx.sampleRate*0.012),buf=ctx.createBuffer(1,bufLen,ctx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<bufLen;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/bufLen,3);
+  const src=ctx.createBufferSource(),g=ctx.createGain();
+  const t=Math.max(0,Math.min(1,(midi-21)/87));
+  g.gain.value=0.08-t*0.05; src.buffer=buf; src.connect(g); g.connect(dest); src.start(now);
+}
+
+function playMidi(midi,duration=0.55){
+  if(!soundOn)return;
+  const ctx=getAudioCtx();
+  if(ctx.state==='suspended')ctx.resume();
+  const freq=noteFreq(midi),now=ctx.currentTime,env=getPianoEnvelope(midi),harmonics=getHarmonics(midi);
+  const noteMix=ctx.createGain(); noteMix.gain.value=1;
+  noteMix.connect(masterGain); noteMix.connect(reverbNode);
+  const delay=ctx.createDelay(0.02); delay.delayTime.value=0.004+Math.random()*0.003;
+  noteMix.connect(delay); delay.connect(masterGain);
+  harmonics.forEach(h=>{
+    const osc=ctx.createOscillator(),gOsc=ctx.createGain();
+    osc.type='sine'; osc.frequency.value=freq*h.ratio;
+    if(h.ratio>=3){
+      const lfo=ctx.createOscillator(),lfoG=ctx.createGain();
+      lfo.frequency.value=5.2+Math.random()*0.8; lfoG.gain.value=freq*h.ratio*0.0005;
+      lfo.connect(lfoG); lfoG.connect(osc.frequency); lfo.start(now); lfo.stop(now+duration+env.release+0.1);
+    }
+    const dm=1/Math.sqrt(h.ratio),pk=(h.amp/harmonics[0].amp)*0.38;
+    gOsc.gain.setValueAtTime(0,now);
+    gOsc.gain.linearRampToValueAtTime(pk,now+env.attack);
+    gOsc.gain.setTargetAtTime(pk*env.decay1Level,now+env.attack,env.decay1*dm);
+    gOsc.gain.setTargetAtTime(env.sustainLevel,now+env.attack+env.decay1,env.decay2*dm);
+    gOsc.gain.setTargetAtTime(0.000001,now+duration,env.release*dm);
+    osc.connect(gOsc); gOsc.connect(noteMix); osc.start(now); osc.stop(now+duration+env.release+0.5);
+  });
+  playHammerClick(ctx,noteMix,midi,now);
+  setTimeout(()=>{try{noteMix.disconnect();}catch(e){}},( duration+env.release+1)*1000);
+  triggerWave(midi);
+}
+
+function playMidiSequence(midis,delay=0.45){
+  getAudioCtx();
+  midis.forEach((midi,i)=>setTimeout(()=>playMidi(midi,0.55),i*delay*1000));
+}
+
+// ── Wave Visualizer ──
+let waveAnim=null;
+function triggerWave(midi){
+  const bar=document.getElementById('wave-bar'); if(!bar)return;
+  bar.classList.add('active');
+  const segs=bar.querySelectorAll('.wave-seg');
+  const t=Math.max(0,Math.min(1,(midi-21)/87));
+  segs.forEach((s,i)=>{
+    const h=4+Math.random()*18*(0.5+t*0.5);
+    s.style.height=h+'px'; s.style.opacity='0.6';
+  });
+  if(waveAnim)clearInterval(waveAnim);
+  waveAnim=setInterval(()=>{
+    segs.forEach(s=>{
+      const cur=parseFloat(s.style.height)||4;
+      const next=Math.max(4,cur*0.85+Math.random()*2-1);
+      s.style.height=next+'px';
+      s.style.opacity=Math.max(0.15,parseFloat(s.style.opacity||'0.6')*0.96)+'';
+    });
+  },60);
+  setTimeout(()=>{clearInterval(waveAnim);waveAnim=null;bar.classList.remove('active');},1800);
+}
+
+// ══════════════════════════════════════════════
+//  METRONOME
+// ══════════════════════════════════════════════
+let metroBPM=80,metroBeats=4,metroCurBeat=0,metroTimer=null,metroOn=false;
+let metroVisible=true;
+
+function setMetroBPM(v){
+  metroBPM=parseInt(v);
+  document.getElementById('metro-bpm-display').textContent=metroBPM;
+  if(metroOn){stopMetro();startMetro();}
+}
+
+function setMetroBeats(v){
+  metroBeats=parseInt(v);
+  renderBeatDots();
+  metroCurBeat=0;
+}
+
+function renderBeatDots(){
+  const c=document.getElementById('metro-beats'); if(!c)return;
+  c.innerHTML='';
+  for(let i=0;i<metroBeats;i++){
+    const d=document.createElement('div'); d.className='beat-dot'; d.id='bd'+i; c.appendChild(d);
+  }
+}
+
+function toggleMetroPlay(){
+  if(metroOn){stopMetro();}else{startMetro();}
+}
+
+function startMetro(){
+  metroOn=true;
+  const btn=document.getElementById('metro-play-btn');
+  if(btn){btn.textContent='■ Стоп';btn.classList.add('active');}
+  const interval=(60/metroBPM)*1000;
+  tickMetro();
+  metroTimer=setInterval(tickMetro,interval);
+}
+
+function stopMetro(){
+  metroOn=false;
+  clearInterval(metroTimer); metroTimer=null;
+  const btn=document.getElementById('metro-play-btn');
+  if(btn){btn.textContent='▶ Старт';btn.classList.remove('active');}
+  document.querySelectorAll('.beat-dot').forEach(d=>d.classList.remove('on','accent'));
+}
+
+function tickMetro(){
+  document.querySelectorAll('.beat-dot').forEach(d=>d.classList.remove('on','accent'));
+  const dot=document.getElementById('bd'+metroCurBeat);
+  if(dot){dot.classList.add(metroCurBeat===0?'accent':'on');}
+  playMetroClick(metroCurBeat===0);
+  metroCurBeat=(metroCurBeat+1)%metroBeats;
+}
+
+function playMetroClick(accent){
+  if(!soundOn)return;
+  const ctx=getAudioCtx();
+  const osc=ctx.createOscillator(),g=ctx.createGain();
+  osc.type='square';
+  osc.frequency.value=accent?1200:800;
+  g.gain.setValueAtTime(accent?0.25:0.15,ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.05);
+  osc.connect(g); g.connect(masterGain);
+  osc.start(ctx.currentTime); osc.stop(ctx.currentTime+0.06);
+}
+
+function toggleMetronome(){
+  metroVisible=!metroVisible;
+  const strip=document.getElementById('metro-strip');
+  if(strip)strip.style.display=metroVisible?'flex':'none';
+  const btn=document.getElementById('tool-metro');
+  if(btn)btn.classList.toggle('active',metroVisible);
+  if(!metroVisible&&metroOn)stopMetro();
+}
+
+// ══════════════════════════════════════════════
+//  PIANO KEYBOARD
+// ══════════════════════════════════════════════
+const NOTE_NAMES_RU=['До','До#','Ре','Ре#','Ми','Фа','Фа#','Соль','Соль#','Ля','Ля#','Си'];
+const WHITE_INDICES=[0,2,4,5,7,9,11];
+const BLACK_INDICES=[1,3,null,6,8,10,null];
+let currentOctave=4,showLabels=true,highlightScale=false;
+let highlightScaleRoot=0,highlightScaleType='major';
+const SCALE_PATTERNS={major:[0,2,4,5,7,9,11],minor:[0,2,3,5,7,8,10],pentatonic:[0,2,4,7,9],blues:[0,3,5,6,7,10]};
+
+function buildPiano(){
+  const piano=document.getElementById('piano'); piano.innerHTML='';
+  const start=currentOctave*12;
+  const row=document.createElement('div'); row.style.cssText='display:flex;position:relative;';
+  for(let oct=0;oct<2;oct++){
+    WHITE_INDICES.forEach((sem,idx)=>{
+      const midi=start+oct*12+sem;
+      const key=document.createElement('div'); key.className='key-white';
+      key.dataset.midi=midi; key.dataset.note=NOTE_NAMES_RU[sem];
+      const inScale=highlightScale&&SCALE_PATTERNS[highlightScaleType]&&
+        SCALE_PATTERNS[highlightScaleType].includes((midi-highlightScaleRoot+120)%12);
+      if(inScale)key.style.background='linear-gradient(180deg,#faf0d0 0%,#f0dea0 100%)';
+      key.innerHTML=`<span class="key-label">${showLabels?NOTE_NAMES_RU[sem]:''}</span>`;
+      key.addEventListener('mousedown',()=>pressKey(midi,key));
+      key.addEventListener('mouseup',()=>releaseKey(key));
+      key.addEventListener('mouseleave',()=>releaseKey(key));
+      row.appendChild(key);
+    });
+  }
+  piano.appendChild(row);
+  const blackLayer=document.createElement('div');
+  blackLayer.style.cssText='position:absolute;top:0;left:0;pointer-events:none;';
+  const kw=44;
+  for(let oct=0;oct<2;oct++){
+    BLACK_INDICES.forEach((sem,idx)=>{
+      if(sem===null)return;
+      const midi=start+oct*12+sem;
+      const lx=( oct*7+idx)*kw+kw*0.64;
+      const key=document.createElement('div'); key.className='key-black';
+      key.dataset.midi=midi; key.dataset.note=NOTE_NAMES_RU[sem];
+      key.style.cssText=`left:${lx}px;pointer-events:all;`;
+      const inScale=highlightScale&&SCALE_PATTERNS[highlightScaleType]&&
+        SCALE_PATTERNS[highlightScaleType].includes((midi-highlightScaleRoot+120)%12);
+      if(inScale)key.style.background='linear-gradient(180deg,#6a5a20 0%,#4a3a10 100%)';
+      key.innerHTML=`<span class="key-label">${showLabels?NOTE_NAMES_RU[sem]:''}</span>`;
+      key.addEventListener('mousedown',e=>{e.stopPropagation();pressKey(midi,key);});
+      key.addEventListener('mouseup',()=>releaseKey(key));
+      key.addEventListener('mouseleave',()=>releaseKey(key));
+      blackLayer.appendChild(key);
+    });
+  }
+  row.appendChild(blackLayer);
+}
+
+function pressKey(midi,el){
+  playMidi(midi); el.classList.add('active'); onPianoPress(midi,el);
+}
+function releaseKey(el){
+  if(!el.classList.contains('correct')&&!el.classList.contains('wrong'))el.classList.remove('active');
+}
+function flashKey(midi,cls,dur=800){
+  const key=document.querySelector(`[data-midi="${midi}"]`); if(!key)return;
+  key.classList.add(cls); setTimeout(()=>key.classList.remove(cls),dur);
+}
+function clearKeyHighlights(){
+  document.querySelectorAll('.key-white,.key-black').forEach(k=>k.classList.remove('correct','wrong','active'));
+}
+
+const KEY_MAP={'a':0,'w':1,'s':2,'e':3,'d':4,'f':5,'t':6,'g':7,'y':8,'h':9,'u':10,'j':11,'k':12,'o':13,'l':14,'p':15};
+
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT')return;
+  const key=e.key.toLowerCase();
+  if(key==='arrowleft'){currentOctave=Math.max(1,currentOctave-1);buildPiano();document.getElementById('octave-select').value=currentOctave;return;}
+  if(key==='arrowright'){currentOctave=Math.min(6,currentOctave+1);buildPiano();document.getElementById('octave-select').value=currentOctave;return;}
+  if(KEY_MAP[key]!==undefined&&!e.repeat){
+    const midi=currentOctave*12+KEY_MAP[key];
+    const el=document.querySelector(`[data-midi="${midi}"]`);
+    if(el)pressKey(midi,el);
+  }
+});
+
+// ══════════════════════════════════════════════
+//  HIGHLIGHT SCALE
+// ══════════════════════════════════════════════
+function toggleHighlightScale(){
+  if(!highlightScale){
+    highlightScale=true;
+    document.getElementById('tool-highlight').classList.add('active');
+    buildPiano();
+  } else {
+    highlightScale=false;
+    document.getElementById('tool-highlight').classList.remove('active');
+    buildPiano();
+  }
+}
+
+// ══════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════
+let currentMode='play',correctAnswers=0,wrongAnswers=0;
+
+function updateStats(){
+  document.getElementById('stat-correct').textContent=correctAnswers;
+  document.getElementById('stat-wrong').textContent=wrongAnswers;
+  const total=correctAnswers+wrongAnswers;
+  const pctEl=document.getElementById('stat-pct');
+  if(pctEl)pctEl.textContent=total>0?`Точность: ${Math.round(correctAnswers/total*100)}%`:'';
+}
+
+function resetStats(){correctAnswers=0;wrongAnswers=0;updateStats();}
+
+function onPianoPress(midi,el){
+  if(currentMode==='guess-note')checkGuessNote(midi,el);
+  else if(currentMode==='know-notes')checkKnowNotes(midi,el);
+  else if(currentMode==='dictation')handleDictation(midi);
+  else if(currentMode==='scale')handleScaleInput(midi);
+}
+
+// ══════════════════════════════════════════════
+//  MODES
+// ══════════════════════════════════════════════
+function setMode(mode){
+  currentMode=mode;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('mode-'+mode).classList.add('active');
+  clearKeyHighlights();
+  renderExercise();
+}
+
+function renderExercise(){
+  const panel=document.getElementById('exercise-panel');
+  const map={play:renderPlay,  'guess-note':renderGuessNote,interval:renderInterval,
+    chord:renderChord,scale:renderScale,dictation:renderDictation,
+    'know-notes':renderKnowNotes,'chord-builder':renderChordBuilder};
+  if(map[currentMode])map[currentMode](panel);
+}
+
+// ─── PLAY ───
+function renderPlay(panel){
+  panel.innerHTML=`
+    <div class="ex-header"><div class="ex-title">Свободная игра</div></div>
+    <div class="ex-desc">Нажимайте клавиши мышью или используйте клавиши. Играйте что хотите!</div>
+    <div style="background:var(--surface2);border-radius:8px;padding:18px">
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:14px">
+        ${WHITE_INDICES.map((s,i)=>{
+          const L=['A','S','D','F','G','H','J'];
+          return`<div style="text-align:center;cursor:pointer" onclick="playMidi(${currentOctave*12+s})">
+            <div style="font-family:'Cormorant Garamond',serif;font-size:18px;color:var(--gold)">${NOTE_NAMES_RU[s]}</div>
+            <div style="font-size:11px;color:var(--text-dim);margin-top:4px">[ ${L[i]} ]</div>
+          </div>`;
+        }).join('')}
+      </div>
+      <div style="text-align:center;color:var(--text-dim);font-size:12px">Чёрные: W E — T Y U — O P · Стрелки ← →: смена октавы</div>
+    </div>
+  `;
+}
+
+// ─── GUESS NOTE ───
+let targetNote=null;
+function renderGuessNote(panel){
+  panel.innerHTML=`
+    <div class="ex-header"><div class="ex-title">Угадать ноту</div><div class="score-badge" id="score-badge">Верно: 0/0</div></div>
+    <div class="ex-desc">Прозвучит нота — найдите её на клавиатуре и нажмите.</div>
+    <div class="ex-content">
+      <div id="guess-status" class="question-display">
+        <span class="question-display-icon">🎹</span><div class="question-display-text">Нажмите «Воспроизвести»</div>
+      </div>
+      <div id="guess-feedback" class="feedback"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="newGuessNote()">▶ Воспроизвести</button>
+      <button class="btn btn-outline" onclick="replayNote()">↺ Повторить</button>
+    </div>`;
+  updateScoreBadge();
+}
+function newGuessNote(){
+  clearKeyHighlights();
+  const midi=currentOctave*12+Math.floor(Math.random()*12);
+  targetNote=midi; playMidi(midi,1.2);
+  document.getElementById('guess-status').innerHTML=`<span class="question-display-icon">🎵</span><div class="question-display-text">Найдите эту ноту на клавиатуре</div>`;
+  hideFeedback('guess-feedback');
+}
+function replayNote(){if(targetNote!==null)playMidi(targetNote,1.2);}
+function checkGuessNote(midi,el){
+  if(targetNote===null)return;
+  if(midi===targetNote){
+    el.classList.add('correct');
+    showFeedback('guess-feedback','correct',`Верно! Это нота ${NOTE_NAMES_RU[midi%12]}`);
+    correctAnswers++;
+  } else {
+    el.classList.add('wrong');
+    flashKey(targetNote,'correct',1200);
+    showFeedback('guess-feedback','wrong',`Неверно. Это была ${NOTE_NAMES_RU[targetNote%12]}, не ${NOTE_NAMES_RU[midi%12]}`);
+    wrongAnswers++;
+  }
+  updateStats(); updateScoreBadge(); targetNote=null;
+  setTimeout(()=>clearKeyHighlights(),1200);
+}
+
+// ─── INTERVAL ───
+const INTERVALS=[
+  {name:'Малая секунда',semitones:1,abbr:'м.2'},{name:'Большая секунда',semitones:2,abbr:'б.2'},
+  {name:'Малая терция',semitones:3,abbr:'м.3'},{name:'Большая терция',semitones:4,abbr:'б.3'},
+  {name:'Чистая кварта',semitones:5,abbr:'ч.4'},{name:'Тритон',semitones:6,abbr:'тт'},
+  {name:'Чистая квинта',semitones:7,abbr:'ч.5'},{name:'Малая секста',semitones:8,abbr:'м.6'},
+  {name:'Большая секста',semitones:9,abbr:'б.6'},{name:'Малая септима',semitones:10,abbr:'м.7'},
+  {name:'Большая септима',semitones:11,abbr:'б.7'},{name:'Октава',semitones:12,abbr:'окт'},
+];
+let selectedIntervals=new Set([0,1,2,3,4,6]),currentInterval=null,intervalAnswered=false,intervalMidis=null;
+
+function renderInterval(panel){
+  panel.innerHTML=`
+    <div class="ex-header"><div class="ex-title">Угадать интервал</div><div class="score-badge" id="score-badge">Верно: 0/0</div></div>
+    <div class="ex-desc">Выберите интервалы, нажмите «Воспроизвести».</div>
+    <div class="interval-grid" id="interval-checkboxes">
+      ${INTERVALS.map((iv,i)=>`
+        <label class="interval-check ${selectedIntervals.has(i)?'checked':''}" onclick="toggleInterval(${i},this)">
+          <input type="checkbox" ${selectedIntervals.has(i)?'checked':''}><span class="check-dot">${selectedIntervals.has(i)?'✓':''}</span> ${iv.name} (${iv.abbr})
+        </label>`).join('')}
+    </div>
+    <div id="interval-question" class="question-display"><span class="question-display-icon">🎶</span><div class="question-display-text">Нажмите «Воспроизвести»</div></div>
+    <div id="interval-answers" class="answer-grid" style="display:none"></div>
+    <div id="interval-feedback" class="feedback"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="newInterval()">▶ Воспроизвести</button>
+      <button class="btn btn-outline" onclick="replayInterval()">↺ Повторить</button>
+    </div>`;
+  updateScoreBadge();
+}
+function toggleInterval(i,label){
+  if(selectedIntervals.has(i))selectedIntervals.delete(i); else selectedIntervals.add(i);
+  label.classList.toggle('checked');
+  const dot=label.querySelector('.check-dot'); if(dot)dot.textContent=selectedIntervals.has(i)?'✓':'';
+}
+function newInterval(){
+  const choices=Array.from(selectedIntervals);
+  if(choices.length<2){showFeedback('interval-feedback','info','Выберите хотя бы 2 интервала');return;}
+  intervalAnswered=false;
+  const idx=choices[Math.floor(Math.random()*choices.length)];
+  currentInterval=idx;
+  const base=currentOctave*12+Math.floor(Math.random()*8);
+  const top=base+INTERVALS[idx].semitones;
+  intervalMidis=[base,top];
+  playMidiSequence([base,top],0.5);
+  document.getElementById('interval-question').innerHTML=`<span class="question-display-icon">🎶</span><div class="question-display-text">Какой интервал прозвучал?</div>`;
+  const wrong=choices.filter(c=>c!==idx).sort(()=>Math.random()-.5).slice(0,3);
+  const all=[...wrong,idx].sort(()=>Math.random()-.5);
+  const grid=document.getElementById('interval-answers');
+  grid.style.display='grid';
+  grid.innerHTML=all.map(c=>`<button class="answer-btn" onclick="checkInterval(${c})">${INTERVALS[c].name} (${INTERVALS[c].abbr})</button>`).join('');
+  hideFeedback('interval-feedback');
+}
+function replayInterval(){if(intervalMidis)playMidiSequence(intervalMidis,0.5);}
+function checkInterval(idx){
+  if(intervalAnswered)return; intervalAnswered=true;
+  document.querySelectorAll('#interval-answers .answer-btn').forEach(b=>{
+    b.disabled=true;
+    const bi=parseInt(b.getAttribute('onclick').match(/\d+/)[0]);
+    if(bi===currentInterval)b.classList.add('correct');
+    if(bi===idx&&idx!==currentInterval)b.classList.add('wrong');
+  });
+  if(idx===currentInterval){showFeedback('interval-feedback','correct',`Верно! ${INTERVALS[idx].name}`);correctAnswers++;}
+  else{showFeedback('interval-feedback','wrong',`Неверно. Это ${INTERVALS[currentInterval].name}`);wrongAnswers++;}
+  updateStats(); updateScoreBadge();
+}
+
+// ─── CHORD ───
+let currentChord=null,chordAnswered=false,chordMidis=null;
+const CHORD_TYPES={major:{name:'Мажорное',intervals:[0,4,7]},minor:{name:'Минорное',intervals:[0,3,7]},diminished:{name:'Уменьшённое',intervals:[0,3,6]},augmented:{name:'Увеличенное',intervals:[0,4,8]}};
+
+function renderChord(panel){
+  panel.innerHTML=`
+    <div class="ex-header"><div class="ex-title">Мажор / Минор</div><div class="score-badge" id="score-badge">Верно: 0/0</div></div>
+    <div class="ex-desc">Прозвучит трезвучие — определите его вид.</div>
+    <div id="chord-question" class="question-display"><span class="question-display-icon">🎼</span><div class="question-display-text">Нажмите «Воспроизвести»</div></div>
+    <div id="chord-answers" class="answer-grid" style="display:none">
+      <button class="answer-btn" onclick="checkChord('major')">☀️ Мажор</button>
+      <button class="answer-btn" onclick="checkChord('minor')">🌙 Минор</button>
+      <button class="answer-btn" onclick="checkChord('diminished')">🔻 Уменьшённое</button>
+      <button class="answer-btn" onclick="checkChord('augmented')">🔺 Увеличенное</button>
+    </div>
+    <div id="chord-feedback" class="feedback"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="newChord()">▶ Воспроизвести</button>
+      <button class="btn btn-outline" onclick="replayChord()">↺ Повторить</button>
+    </div>`;
+  updateScoreBadge();
+}
+function newChord(){
+  chordAnswered=false;
+  const types=Object.keys(CHORD_TYPES);
+  currentChord=types[Math.floor(Math.random()*types.length)];
+  const base=currentOctave*12+Math.floor(Math.random()*8);
+  chordMidis=CHORD_TYPES[currentChord].intervals.map(i=>base+i);
+  playMidiSequence(chordMidis,0.3);
+  document.getElementById('chord-question').innerHTML=`<span class="question-display-icon">🎼</span><div class="question-display-text">Какое трезвучие прозвучало?</div>`;
+  document.getElementById('chord-answers').style.display='grid';
+  document.querySelectorAll('#chord-answers .answer-btn').forEach(b=>{b.disabled=false;b.className='answer-btn';});
+  hideFeedback('chord-feedback');
+}
+function replayChord(){if(chordMidis)playMidiSequence(chordMidis,0.3);}
+function checkChord(type){
+  if(chordAnswered)return; chordAnswered=true;
+  document.querySelectorAll('#chord-answers .answer-btn').forEach(b=>{
+    b.disabled=true;
+    const bt=b.getAttribute('onclick').match(/'(\w+)'/)[1];
+    if(bt===currentChord)b.classList.add('correct');
+    if(bt===type&&type!==currentChord)b.classList.add('wrong');
+  });
+  if(type===currentChord){showFeedback('chord-feedback','correct',`Верно! ${CHORD_TYPES[currentChord].name} трезвучие`);correctAnswers++;}
+  else{showFeedback('chord-feedback','wrong',`Неверно. Это ${CHORD_TYPES[currentChord].name} трезвучие`);wrongAnswers++;}
+  updateStats(); updateScoreBadge();
+}
+
+// ─── SCALE MODE ───
+const SCALE_TYPES={major:{name:'Мажор',steps:[0,2,4,5,7,9,11]},minor:{name:'Натуральный минор',steps:[0,2,3,5,7,8,10]},harmonic:{name:'Гармонический минор',steps:[0,2,3,5,7,8,11]},pentatonic:{name:'Пентатоника мажор',steps:[0,2,4,7,9]},blues:{name:'Блюзовая гамма',steps:[0,3,5,6,7,10]}};
+let scaleMode='major',scaleRoot=0,scaleStepIdx=0,scaleMidis=[];
+
+function renderScale(panel){
+  panel.innerHTML=`
+    <div class="ex-header"><div class="ex-title">Строй гаммы</div><div class="score-badge" id="score-badge">0%</div></div>
+    <div class="ex-desc">Выберите тональность и тип гаммы. Сыграйте её снизу вверх по одной ноте.</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center">
+      <select class="styled" id="scale-root-sel" onchange="setScaleRoot(this.value)">
+        ${NOTE_NAMES_RU.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}
+      </select>
+      <select class="styled" id="scale-type-sel" onchange="setScaleType(this.value)">
+        ${Object.entries(SCALE_TYPES).map(([k,v])=>`<option value="${k}">${v.name}</option>`).join('')}
+      </select>
+      <button class="btn btn-outline btn-sm" onclick="playScaleAuto()">▶ Прослушать</button>
+    </div>
+    <div id="scale-display" class="scale-display"></div>
+    <div id="scale-feedback" class="feedback"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="startScaleExercise()">Начать упражнение</button>
+      <button class="btn btn-outline" onclick="resetScale()">Сбросить</button>
+    </div>`;
+  buildScaleDisplay();
+  updateScoreBadge();
+}
+
+function setScaleRoot(v){scaleRoot=parseInt(v);buildScaleDisplay();}
+function setScaleType(v){scaleMode=v;buildScaleDisplay();}
+
+function buildScaleDisplay(){
+  const steps=SCALE_TYPES[scaleMode].steps;
+  const display=document.getElementById('scale-display'); if(!display)return;
+  scaleMidis=steps.map(s=>currentOctave*12+scaleRoot+s);
+  scaleMidis.push(currentOctave*12+scaleRoot+12); // octave
+  display.innerHTML=scaleMidis.map((m,i)=>{
+    const sn=NOTE_NAMES_RU[m%12];
+    const isTonic=i===0||i===scaleMidis.length-1;
+    const cls=isTonic?'scale-step tonic':'scale-step';
+    return`<div class="${cls}" id="ss${i}"><span class="sn">${sn}</span><span class="si">${i+1}</span></div>`;
+  }).join('');
+}
+
+function playScaleAuto(){
+  if(!scaleMidis.length)buildScaleDisplay();
+  playMidiSequence(scaleMidis,0.35);
+}
+
+scaleStepIdx=0;
+function startScaleExercise(){
+  scaleStepIdx=0;
+  buildScaleDisplay();
+  document.querySelectorAll('.scale-step').forEach(s=>s.classList.remove('highlight'));
+  document.getElementById('ss0').classList.add('highlight');
+  hideFeedback('scale-feedback');
+  showFeedback('scale-feedback','info',`Сыграйте ноту: ${NOTE_NAMES_RU[scaleMidis[0]%12]}`);
+}
+
+function handleScaleInput(midi){
+  if(!scaleMidis.length||scaleStepIdx>=scaleMidis.length)return;
+  const expected=scaleMidis[scaleStepIdx];
+  if(midi%12===expected%12){
+    document.getElementById('ss'+scaleStepIdx).classList.remove('highlight');
+    document.getElementById('ss'+scaleStepIdx).classList.add('tonic');
+    scaleStepIdx++;
+    if(scaleStepIdx>=scaleMidis.length){
+      showFeedback('scale-feedback','correct','Гамма сыграна верно!');
+      correctAnswers++; updateStats(); updateScoreBadge();
+      document.getElementById('score-badge').textContent='100%';
+    } else {
+      const next=document.getElementById('ss'+scaleStepIdx);
+      if(next)next.classList.add('highlight');
+      showFeedback('scale-feedback','info',`Следующая: ${NOTE_NAMES_RU[scaleMidis[scaleStepIdx]%12]}`);
+      const pct=Math.round(scaleStepIdx/scaleMidis.length*100);
+      const b=document.getElementById('score-badge'); if(b)b.textContent=pct+'%';
+    }
+  } else {
+    showFeedback('scale-feedback','wrong',`Неверно! Ожидалась ${NOTE_NAMES_RU[scaleMidis[scaleStepIdx]%12]}`);
+    wrongAnswers++; updateStats();
+  }
+}
+
+function resetScale(){scaleStepIdx=0;buildScaleDisplay();hideFeedback('scale-feedback');}
+
+// ─── DICTATION ───
+let dictMelody=[],dictUserInput=[];
+function renderDictation(panel){
+  panel.innerHTML=`
+    <div class="ex-header"><div class="ex-title">Музыкальный диктант</div><div class="score-badge" id="score-badge">Верно: 0/0</div></div>
+    <div class="ex-desc">Прослушайте мелодию и воспроизведите её на клавиатуре нота за нотой.</div>
+    <div id="dict-display"><div style="color:var(--text-dim);text-align:center;padding:20px">Нажмите «Новая мелодия»</div></div>
+    <div id="dict-feedback" class="feedback"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="newDictation()">♪ Новая мелодия</button>
+      <button class="btn btn-outline" onclick="replayDictation()">↺ Повторить</button>
+      <button class="btn btn-outline" onclick="showDictationAnswer()">👁 Ответ</button>
+    </div>`;
+  updateScoreBadge();
+}
+function newDictation(){
+  const scale=[0,2,4,5,7,9,11];
+  dictMelody=Array.from({length:4+Math.floor(Math.random()*3)},()=>currentOctave*12+scale[Math.floor(Math.random()*scale.length)]);
+  dictUserInput=[];
+  renderDictDisplay();
+  playMidiSequence(dictMelody,0.5);
+  hideFeedback('dict-feedback');
+}
+function renderDictDisplay(){
+  const d=document.getElementById('dict-display'); if(!d||!dictMelody.length)return;
+  d.innerHTML=`<div style="margin-bottom:8px;color:var(--text-dim);font-size:12px;text-transform:uppercase;letter-spacing:1px">Введите ноты:</div>
+    <div class="melody-notes">${dictMelody.map((m,i)=>{
+      const state=i<dictUserInput.length?(dictUserInput[i]===m?'revealed':'wrong'):(i===dictUserInput.length?'current':'');
+      const label=i<dictUserInput.length?NOTE_NAMES_RU[dictUserInput[i]%12]:(i===dictUserInput.length?'?':'—');
+      const wst=state==='wrong'?'border-color:var(--wrong);color:var(--wrong);background:rgba(224,85,85,0.1)':'';
+      return`<div class="melody-note ${state!=='wrong'?state:''}" style="${wst}">${label}</div>`;
+    }).join('')}</div>`;
+}
+function handleDictation(midi){
+  if(!dictMelody.length||dictUserInput.length>=dictMelody.length)return;
+  dictUserInput.push(midi);
+  renderDictDisplay();
+  if(dictUserInput.length===dictMelody.length){
+    const ok=dictMelody.every((m,i)=>m===dictUserInput[i]);
+    if(ok){showFeedback('dict-feedback','correct','Отлично! Мелодия воспроизведена верно!');correctAnswers++;}
+    else{const err=dictMelody.filter((m,i)=>m!==dictUserInput[i]).length;showFeedback('dict-feedback','wrong',`Ошибок: ${err} из ${dictMelody.length}`);wrongAnswers++;}
+    updateStats(); updateScoreBadge();
+  }
+}
+function replayDictation(){if(dictMelody.length)playMidiSequence(dictMelody,0.5);}
+function showDictationAnswer(){if(!dictMelody.length)return;showFeedback('dict-feedback','info','Ответ: '+dictMelody.map(m=>NOTE_NAMES_RU[m%12]).join(' — '));}
+
+// ─── KNOW NOTES ───
+let knownNoteTarget=null,knownNoteAnswered=false;
+function renderKnowNotes(panel){
+  panel.innerHTML=`
+    <div class="ex-header"><div class="ex-title">Знание нот</div><div class="score-badge" id="score-badge">Верно: 0/0</div></div>
+    <div class="ex-desc">На нотном стане появится нота — найдите её на клавиатуре.</div>
+    <div class="staff-container" id="staff-display">
+      <svg width="320" height="110" viewBox="0 0 320 110" id="staff-svg">
+        <text x="160" y="60" text-anchor="middle" fill="var(--text-dim)" font-size="14">Нажмите «Следующая нота»</text>
+      </svg>
+    </div>
+    <div id="kn-question" style="text-align:center;color:var(--text-muted);margin:8px 0;font-size:13.5px"></div>
+    <div id="kn-feedback" class="feedback"></div>
+    <div class="btn-row"><button class="btn btn-primary" onclick="newKnowNote()">Следующая нота →</button></div>`;
+  updateScoreBadge();
+}
+function newKnowNote(){
+  knownNoteAnswered=false; clearKeyHighlights();
+  const naturals=[0,2,4,5,7,9,11];
+  const sem=naturals[Math.floor(Math.random()*naturals.length)];
+  knownNoteTarget=currentOctave*12+sem;
+  drawNoteOnStaff(sem);
+  document.getElementById('kn-question').textContent='Найдите эту ноту на клавиатуре';
+  hideFeedback('kn-feedback');
+}
+function drawNoteOnStaff(sem){
+  const svg=document.getElementById('staff-svg'); if(!svg)return;
+  const yMap={0:78,2:73,4:68,5:63,7:58,9:53,11:48};
+  const y=yMap[sem]||63;
+  svg.innerHTML=`
+    <line x1="30" y1="48" x2="290" y2="48" stroke="var(--text-dim)" stroke-width="1" opacity=".5"/>
+    <line x1="30" y1="58" x2="290" y2="58" stroke="var(--text-dim)" stroke-width="1" opacity=".5"/>
+    <line x1="30" y1="68" x2="290" y2="68" stroke="var(--text-dim)" stroke-width="1" opacity=".5"/>
+    <line x1="30" y1="78" x2="290" y2="78" stroke="var(--text-dim)" stroke-width="1" opacity=".5"/>
+    <line x1="30" y1="88" x2="290" y2="88" stroke="var(--text-dim)" stroke-width="1" opacity=".5"/>
+    <text x="36" y="90" font-size="62" fill="var(--gold)" opacity=".7" font-family="serif">𝄞</text>
+    <ellipse cx="200" cy="${y}" rx="11" ry="8" fill="var(--gold)" transform="rotate(-12,200,${y})"/>
+    <line x1="210" y1="${y}" x2="210" y2="${y-38}" stroke="var(--gold)" stroke-width="2"/>
+    ${y>=93?`<line x1="186" y1="93" x2="214" y2="93" stroke="var(--text-muted)" stroke-width="1.5"/>`:''}
+    ${y<=43?`<line x1="186" y1="43" x2="214" y2="43" stroke="var(--text-muted)" stroke-width="1.5"/>`:''}
+    <text x="200" y="${y+24}" text-anchor="middle" fill="var(--text-dim)" font-size="12" font-family="DM Sans,sans-serif">?</text>`;
+}
+function checkKnowNotes(midi,el){
+  if(knownNoteTarget===null||knownNoteAnswered)return;
+  knownNoteAnswered=true;
+  if(midi%12===knownNoteTarget%12){
+    el.classList.add('correct');
+    showFeedback('kn-feedback','correct',`Верно! Это нота ${NOTE_NAMES_RU[midi%12]}`);
+    correctAnswers++;
+    const svg=document.getElementById('staff-svg');
+    if(svg){const t=svg.querySelector('text:last-child');if(t)t.textContent=NOTE_NAMES_RU[midi%12];}
+  } else {
+    el.classList.add('wrong');
+    flashKey(knownNoteTarget,'correct',1500);
+    showFeedback('kn-feedback','wrong',`Неверно. Это ${NOTE_NAMES_RU[knownNoteTarget%12]}, не ${NOTE_NAMES_RU[midi%12]}`);
+    wrongAnswers++;
+  }
+  updateStats(); updateScoreBadge();
+  setTimeout(()=>clearKeyHighlights(),1500);
+}
+
+// ─── CHORD BUILDER ───
+const CB_ROOTS=['До','До#','Ре','Ре#','Ми','Фа','Фа#','Соль','Соль#','Ля','Ля#','Си'];
+const CB_TYPES={
+  'maj':{name:'Мажор',i:[0,4,7]},'min':{name:'Минор',i:[0,3,7]},
+  'dim':{name:'Уменьш.',i:[0,3,6]},'aug':{name:'Увелич.',i:[0,4,8]},
+  'maj7':{name:'Maj7',i:[0,4,7,11]},'dom7':{name:'Дом.7',i:[0,4,7,10]},
+  'min7':{name:'Min7',i:[0,3,7,10]},'dim7':{name:'Dim7',i:[0,3,6,9]},
+  'sus2':{name:'Sus2',i:[0,2,7]},'sus4':{name:'Sus4',i:[0,5,7]},
+};
+let cbRoot=0,cbType='maj';
+
+function renderChordBuilder(panel){
+  panel.innerHTML=`
+    <div class="ex-header"><div class="ex-title">Строитель аккордов</div></div>
+    <div class="ex-desc">Выберите корень и тип аккорда — услышите его и увидите состав.</div>
+    <div class="chord-builder">
+      <div style="margin-bottom:8px;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px">Корень</div>
+      <div class="chord-row" id="cb-root-row">
+        ${CB_ROOTS.map((n,i)=>`<button class="chord-root-btn ${i===cbRoot?'sel':''}" onclick="setCBRoot(${i})">${n}</button>`).join('')}
+      </div>
+      <div style="margin:12px 0 8px;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px">Тип</div>
+      <div class="chord-row" id="cb-type-row">
+        ${Object.entries(CB_TYPES).map(([k,v])=>`<button class="chord-type-btn ${k===cbType?'sel':''}" onclick="setCBType('${k}')">${v.name}</button>`).join('')}
+      </div>
+    </div>
+    <div id="cb-result" style="margin-top:12px"></div>
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="playCBChord()">▶ Сыграть аккорд</button>
+      <button class="btn btn-outline" onclick="playCBArpeggio()">♪ Арпеджио</button>
+    </div>`;
+  updateCBResult();
+}
+
+function setCBRoot(i){
+  cbRoot=i;
+  document.querySelectorAll('.chord-root-btn').forEach((b,j)=>b.classList.toggle('sel',j===i));
+  updateCBResult();
+}
+function setCBType(t){
+  cbType=t;
+  document.querySelectorAll('.chord-type-btn').forEach(b=>b.classList.toggle('sel',b.getAttribute('onclick').includes(`'${t}'`)));
+  updateCBResult();
+}
+function updateCBResult(){
+  const res=document.getElementById('cb-result'); if(!res)return;
+  const {name,i}=CB_TYPES[cbType];
+  const notes=i.map(s=>CB_ROOTS[(cbRoot+s)%12]);
+  res.innerHTML=`<div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:14px 16px">
+    <div style="font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--gold);margin-bottom:8px">${CB_ROOTS[cbRoot]} ${name}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${notes.map(n=>`<span style="background:var(--surface3);border:1px solid var(--border);border-radius:6px;padding:6px 12px;font-size:14px;color:var(--text)">${n}</span>`).join('')}</div>
+  </div>`;
+}
+function getCBMidis(){
+  const {i}=CB_TYPES[cbType];
+  return i.map(s=>currentOctave*12+cbRoot+s);
+}
+function playCBChord(){const midis=getCBMidis();playMidiSequence(midis,0.1);}
+function playCBArpeggio(){const midis=getCBMidis();playMidiSequence(midis,0.35);}
+
+// ══════════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════════
+function showFeedback(id,type,msg){
+  const el=document.getElementById(id); if(!el)return;
+  el.className=`feedback ${type}`;
+  const icons={correct:'✓',wrong:'✗',info:'ℹ'};
+  el.innerHTML=`<span class="feedback-icon">${icons[type]||''}</span><span>${msg}</span>`;
+  const badge=document.getElementById('score-badge');
+  if(badge){badge.classList.remove('bump');void badge.offsetWidth;badge.classList.add('bump');}
+}
+function hideFeedback(id){const el=document.getElementById(id);if(el)el.className='feedback';}
+function updateScoreBadge(){const el=document.getElementById('score-badge');if(el)el.textContent=`Верно: ${correctAnswers}/${correctAnswers+wrongAnswers}`;}
+
+// ══════════════════════════════════════════════
+//  SETTINGS
+// ══════════════════════════════════════════════
+function toggleLabels(){showLabels=!showLabels;document.getElementById('toggle-labels').classList.toggle('on',showLabels);buildPiano();}
+function toggleSound(){soundOn=!soundOn;document.getElementById('toggle-sound').classList.toggle('on',soundOn);}
+function changeOctave(v){currentOctave=parseInt(v);buildPiano();}
+
+// Theory note playback
+function playNoteByName(sem){playMidi(4*12+sem,0.7);}
+
+// ══════════════════════════════════════════════
+//  NAVIGATION
+// ══════════════════════════════════════════════
+function showPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('nav-'+page).classList.add('active');
+}
+function showTheory(section,el){
+  document.querySelectorAll('.theory-section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('theory-'+section).classList.add('active');
+  document.querySelectorAll('.theory-nav-link').forEach(l=>l.classList.remove('active'));
+  if(el)el.classList.add('active');
+}
+
+// ══════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════
+buildPiano();
+renderExercise();
+renderBeatDots();
+</script>
+</body>
+</html>"""
